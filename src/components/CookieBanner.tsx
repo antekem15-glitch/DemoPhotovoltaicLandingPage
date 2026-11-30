@@ -20,10 +20,25 @@ export default function CookieBanner({ forceOpen = false, onClose }: CookieBanne
       setMarketingChecked(existing.marketing);
       return;
     }
-    const timer = window.setTimeout(() => {
+
+    let revealed = false;
+    const reveal = () => {
+      if (revealed) return;
+      revealed = true;
       setVisible(true);
-    }, 1800);
-    return () => window.clearTimeout(timer);
+    };
+
+    const timer = window.setTimeout(reveal, 4500);
+    window.addEventListener('pointerdown', reveal, { once: true, passive: true });
+    window.addEventListener('keydown', reveal, { once: true });
+    window.addEventListener('scroll', reveal, { once: true, passive: true });
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', reveal);
+      window.removeEventListener('keydown', reveal);
+      window.removeEventListener('scroll', reveal);
+    };
   }, []);
 
   useEffect(() => {

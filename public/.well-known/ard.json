@@ -7,34 +7,26 @@
   },
   "entries": [
     {
-      "identifier": "seai-eligibility-funnel",
+      "identifier": "urn:air:emeraldgrid-energy.ie:solar:seai-eligibility-funnel",
       "displayName": "SEAI Solar PV & Heat Pump Eligibility Check",
-      "description": "45-second Eircode property assessment for Irish SEAI solar and heat pump grants.",
-      "url": "https://grants.emeraldgrid-energy.ie/",
-      "type": "text/html",
+      "description": "45-second Eircode property assessment and 3D LiDAR roof blueprint for Irish SEAI solar and heat pump grants.",
+      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
       "representativeQueries": [
         "check SEAI solar grant eligibility Ireland",
-        "solar PV and heat pump fixed price quote Dublin"
+        "solar PV and heat pump fixed price quote Dublin",
+        "48 hour LiDAR roof assessment Eircode Ireland"
       ]
     },
     {
-      "identifier": "legal-notice",
-      "displayName": "Company Information & Legal Notice",
-      "description": "Companies Act 2014 Ireland statutory disclosure.",
-      "url": "https://grants.emeraldgrid-energy.ie/legal-notice",
-      "type": "text/html",
+      "identifier": "urn:air:emeraldgrid-energy.ie:compliance:legal-notice",
+      "displayName": "Company Information & Legal Notice (Ireland)",
+      "description": "Companies Act 2014 Ireland statutory disclosure and SEAI/RECI registration details.",
+      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
       "representativeQueries": [
-        "EmeraldGrid Renewables Limited CRO company information"
-      ]
-    },
-    {
-      "identifier": "privacy-policy",
-      "displayName": "Privacy Policy (EU GDPR)",
-      "description": "EU GDPR & Irish Data Protection Act 2018 privacy notice.",
-      "url": "https://grants.emeraldgrid-energy.ie/privacy-policy",
-      "type": "text/html",
-      "representativeQueries": [
-        "EmeraldGrid Energy GDPR privacy policy Ireland"
+        "EmeraldGrid Renewables Limited CRO company registration Ireland",
+        "SEAI registered solar contractor Dublin legal notice"
       ]
     }
   ]
