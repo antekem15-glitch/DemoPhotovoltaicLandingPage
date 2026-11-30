@@ -7,25 +7,35 @@
   },
   "entries": [
     {
-      "id": "seai-eligibility-funnel",
-      "name": "SEAI Solar PV & Heat Pump Eligibility Check",
+      "identifier": "seai-eligibility-funnel",
+      "displayName": "SEAI Solar PV & Heat Pump Eligibility Check",
       "description": "45-second Eircode property assessment for Irish SEAI solar and heat pump grants.",
       "url": "https://grants.emeraldgrid-energy.ie/",
-      "mediaType": "text/html"
+      "type": "text/html",
+      "representativeQueries": [
+        "check SEAI solar grant eligibility Ireland",
+        "solar PV and heat pump fixed price quote Dublin"
+      ]
     },
     {
-      "id": "legal-notice",
-      "name": "Company Information & Legal Notice",
+      "identifier": "legal-notice",
+      "displayName": "Company Information & Legal Notice",
       "description": "Companies Act 2014 Ireland statutory disclosure.",
       "url": "https://grants.emeraldgrid-energy.ie/legal-notice",
-      "mediaType": "text/html"
+      "type": "text/html",
+      "representativeQueries": [
+        "EmeraldGrid Renewables Limited CRO company information"
+      ]
     },
     {
-      "id": "privacy-policy",
-      "name": "Privacy Policy (EU GDPR)",
+      "identifier": "privacy-policy",
+      "displayName": "Privacy Policy (EU GDPR)",
       "description": "EU GDPR & Irish Data Protection Act 2018 privacy notice.",
       "url": "https://grants.emeraldgrid-energy.ie/privacy-policy",
-      "mediaType": "text/html"
+      "type": "text/html",
+      "representativeQueries": [
+        "EmeraldGrid Energy GDPR privacy policy Ireland"
+      ]
     }
   ]
 }

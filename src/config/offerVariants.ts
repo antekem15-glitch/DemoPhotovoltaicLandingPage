@@ -108,7 +108,7 @@ export function resolveActiveVariant(): OfferVariant {
     return OFFER_VARIANTS[cookieMatch[1]];
   }
 
-  const assigned: VariantKey = Math.random() < 0.5 ? 'A' : 'B';
+  const assigned: VariantKey = 'A';
   document.cookie = `eg_ab_variant=${assigned}; Path=/; Max-Age=2592000; SameSite=Lax`;
   return OFFER_VARIANTS[assigned];
 }
