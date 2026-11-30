@@ -26,8 +26,8 @@ interface SanitizedLead {
 }
 
 const ALLOWED_ORIGINS = [
-  'https://grants.emeraldgrid-energy.ie',
-  'https://www.emeraldgrid-energy.ie',
+  'https://demophotovoltaic.vercel.app',
+  'https://demophotovoltaic.vercel.app',
   'http://localhost:5173'
 ];
 
