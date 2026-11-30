@@ -1,4 +1,4 @@
-import { Compass, FileCheck2, Wrench, type LucideIcon } from 'lucide-react';
+import { Compass, FileCheck, Wrench, type LucideIcon } from 'lucide-react';
 
 interface ProcessStep {
   step: string;
@@ -18,7 +18,7 @@ const STEPS: readonly ProcessStep[] = [
   {
     step: 'PHASE 02',
     title: 'SEAI Grant & ESB Networks Verification',
-    icon: FileCheck2,
+    icon: FileCheck,
     description:
       'We verify your pre-2011 build status and MPRN eligibility so SEAI grants are factored into your written fixed-price proposal from day one.'
   },
