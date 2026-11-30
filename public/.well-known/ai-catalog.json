@@ -1,0 +1,30 @@
+{
+  "version": "1.0",
+  "provider": {
+    "name": "EmeraldGrid Renewables Limited",
+    "brand": "EmeraldGrid Energy",
+    "country": "IE",
+    "contact": "assessments@emeraldgrid-energy.ie"
+  },
+  "resources": [
+    {
+      "id": "seai-eligibility-funnel",
+      "name": "SEAI Solar PV & Heat Pump Eligibility Check",
+      "url": "https://grants.emeraldgrid-energy.ie/",
+      "type": "interactive-application",
+      "description": "45-second Eircode property assessment for Irish SEAI solar and heat pump grants."
+    },
+    {
+      "id": "legal-notice",
+      "name": "Company Information & Legal Notice",
+      "url": "https://grants.emeraldgrid-energy.ie/legal-notice",
+      "type": "documentation"
+    },
+    {
+      "id": "privacy-policy",
+      "name": "Privacy Policy (EU GDPR)",
+      "url": "https://grants.emeraldgrid-energy.ie/privacy-policy",
+      "type": "documentation"
+    }
+  ]
+}

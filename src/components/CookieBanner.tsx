@@ -1,4 +1,3 @@
-// src/components/CookieBanner.tsx
 import { useState, useEffect } from 'react';
 import { getSavedConsent, applyConsentDecision } from '../utils/consent';
 import { COMPANY_INFO } from '../config/offerVariants';
@@ -16,12 +15,15 @@ export default function CookieBanner({ forceOpen = false, onClose }: CookieBanne
 
   useEffect(() => {
     const existing = getSavedConsent();
-    if (!existing) {
-      setVisible(true);
-    } else {
+    if (existing) {
       setAnalyticsChecked(existing.analytics);
       setMarketingChecked(existing.marketing);
+      return;
     }
+    const timer = window.setTimeout(() => {
+      setVisible(true);
+    }, 1800);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {

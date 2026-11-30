@@ -30,6 +30,15 @@
       ]
     },
     {
+      "source": "/.well-known/ai-catalog.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {
@@ -41,7 +50,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|robots\\.txt|llms\\.txt|ai-catalog\\.json|favicon\\.svg|icons\\.svg).*)",
+      "source": "/((?!api/|assets/|\\.well-known/|robots\\.txt|llms\\.txt|ai-catalog\\.json|favicon\\.svg|icons\\.svg).*)",
       "destination": "/index.html"
     }
   ]
