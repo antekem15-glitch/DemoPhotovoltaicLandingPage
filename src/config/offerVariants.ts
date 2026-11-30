@@ -19,77 +19,77 @@ export interface OfferStackItem {
 }
 
 export const COMPANY_INFO = {
-  brandName: 'EmeraldGrid Energy',
-  legalName: 'EmeraldGrid Renewables Limited',
-  companyNumber: '718492',
-  vatNumber: 'IE3948210KH',
-  seaiRegNumber: 'SEAI-REG-10482',
-  safeElectricId: 'RECI-88412',
-  liabilityInsurance: '€6,500,000 Public & Employer Liability',
-  registeredAddress: 'Unit 4B, Naas Road Business Park, Dublin 12, D12 X8P4, Ireland',
-  directors: ['Liam O’Connor', 'Siobhán Byrne'] as const,
-  phoneDisplay: '01 555 0194',
-  phoneHref: 'tel:+35315550194',
-  email: 'assessments@emeraldgrid-energy.ie',
-  mainDomainUrl: 'https://www.emeraldgrid-energy.ie/solar-heat-pump-grants',
+  brandName: 'Emerald Grid Solar',
+  legalName: 'Emerald Grid Solar Engineering Ltd (Demo)',
+  companyNumber: '748291 (Sample)',
+  vatNumber: 'IE4189204H (Sample)',
+  seaiRegNumber: 'SEAI Solar PV Reg. #PV-20489',
+  safeElectricId: 'Safe Electric / RECI #R-88412',
+  liabilityInsurance: '€6,500,000 Public Liability & €2,600,000 Professional Indemnity',
+  registeredAddress: 'Unit 4, Ballymount Industrial Estate, Dublin 12, D12 V2K8, Ireland',
+  directors: ['Liam O’Connor, B.Eng.', 'Aoife Byrne, M.Sc.'] as const,
+  phoneDisplay: '+353 (0)1 555 0199',
+  phoneHref: 'tel:+35315550199',
+  email: 'enquiries@emeraldgridsolar-demo.ie',
+  mainDomainUrl: 'https://demophotovoltaic.vercel.app',
   authoritySubline:
-    'Direct Grant Assessment · SEAI & Safe Electric Registered Contractor (Leinster & Dublin)',
-  turnaroundGuarantee: '48-Hour Technical Roof & Grant Report'
+    'Solar PV · Battery Storage · EV Infrastructure (26 Counties, Ireland)',
+  turnaroundGuarantee: 'Response within 4 business hours · 10-Year Workmanship Guarantee'
 } as const;
 
 export const OFFER_VARIANTS: Record<VariantKey, OfferVariant> = {
   A: {
     variantId: 'A_GRANT_DEDUCTED_UPFRONT',
     offerId: 'SEAI_FIXED_PRICE_BLUEPRINT_2026',
-    eyebrow: 'HOMEOWNERS IN DUBLIN, KILDARE, MEATH & WICKLOW (BUILT PRE-2011)',
-    headline: 'Fixed-Price Solar PV & Heat Pumps — With SEAI Grants Deducted Upfront.',
+    eyebrow: 'RESIDENTIAL & COMMERCIAL SOLAR PV ACROSS IRELAND (26 COUNTIES)',
+    headline: 'Cut Peak Grid Reliance with Engineered Solar PV & Battery Storage in Ireland',
     subheadline:
-      'Find out in 45 seconds which SEAI grants your home qualifies for, see your exact LiDAR roof yield, and lock in a written 90-day fixed-price quote with zero hidden scaffolding or fuse-board extras.',
-    ctaText: 'Check My Eircode & Grant Eligibility',
-    ctaMicroCopy: 'Free 48-hour technical blueprint · Takes 45 seconds · Zero obligation',
-    proofMicroText: 'SEAI Registered (#10482) · Safe Electric Certified · ESB NC6 Handled'
+      'Turnkey residential and commercial solar installations delivered by Safe Electric certified electricians—including full ESB Networks NC6/NC7 grid notification and SEAI grant administration.',
+    ctaText: 'Check Eircode & Quote',
+    ctaMicroCopy: 'No-obligation technical assessment · Response within 4 business hours',
+    proofMicroText: 'SEAI Solar PV Reg. #PV-20489 · Safe Electric / RECI #R-88412 · ESB NC6 / NC7'
   },
   B: {
     variantId: 'B_LIDAR_SAVINGS_AUDIT',
     offerId: 'SEAI_FIXED_PRICE_BLUEPRINT_2026',
-    eyebrow: 'SEAI-REGISTERED RETROFIT & SOLAR ENGINEERS · LEINSTER',
-    headline: 'Stop Guessing What Your Roof Can Generate. Get a LiDAR Solar & SEAI Grant Audit.',
+    eyebrow: 'IN-HOUSE IRISH ENGINEERING & ROOFING CREW · DUBLIN 12 HUB',
+    headline: 'Engineered Solar PV, Hybrid Battery Storage & EV Charging Across Ireland',
     subheadline:
-      'Before you speak to a single salesperson, our engineers model your exact roof pitch, Irish cloud-cover yield, and BER upgrade path—backed by a written fixed-price installation guarantee.',
-    ctaText: 'Get My Free Roof & Grant Audit',
-    ctaMicroCopy: 'Instant eligibility check · 48-hour engineering report · No cold calls',
-    proofMicroText: '€6.5M Insured · Written 90-Day Fixed Price · Full SEAI Paperwork Included'
+      'Check your Eircode for roof and ESB grid suitability, review SEAI grant pathways, and request a clear written survey from our in-house Irish engineering team.',
+    ctaText: 'Verify Eircode & Continue',
+    ctaMicroCopy: 'Fixed-price written proposal · Zero unvetted subcontractors',
+    proofMicroText: '€6,500,000 Public Liability · 10-Year Workmanship Guarantee · 26 Counties (ROI)'
   }
 };
 
 export const OFFER_STACK_ITEMS: readonly OfferStackItem[] = [
   {
     id: 'lidar',
-    title: '1. Satellite 3D LiDAR Roof & Shading Simulation',
-    valueTag: 'Included (€290 Value)',
+    title: '1. Eircode Roof Orientation, Pitch & Shading Check',
+    valueTag: 'Included',
     detail:
-      'Panel-by-panel orientation, chimney shading, and annual kWh output calculated using Irish Met Éireann solar irradiance data.'
+      'Remote orientation, roof-type assessment, and ESB grid-phase check using your Eircode before scheduling an engineer visit.'
   },
   {
     id: 'seai',
-    title: '2. SEAI Grant & ESB Networks NC6 Eligibility Audit',
-    valueTag: 'Included (€190 Value)',
+    title: '2. SEAI Grant & ESB Networks NC6 / NC7 Guidance',
+    valueTag: 'Included',
     detail:
-      'Complete verification of your MPRN, pre-2011 build eligibility, and direct grant deduction paperwork handled by our compliance desk.'
+      'Support with SEAI grant steps, MPRN checks, and ESB Networks micro-generation (NC6) or mini-generation (NC7) notifications.'
   },
   {
     id: 'fixed-price',
-    title: '3. Written 90-Day Fixed-Price Installation Guarantee',
-    valueTag: 'Contractual Protection',
+    title: '3. On-Site Structural & Consumer Unit Audit',
+    valueTag: 'Transparent Scope',
     detail:
-      'Your quote includes scaffolding, Safe Electric certification, bird-proofing mesh, and consumer unit upgrades—guaranteed not to increase by €1.'
+      'Physical rafter/purlin inspection, fuse-board capacity check, and a written itemised proposal prior to installation.'
   },
   {
     id: 'ber',
-    title: '4. Post-Works BER Rating Roadmap',
-    valueTag: 'Included (€150 Value)',
+    title: '4. Safe Electric Commissioning & Handover Pack',
+    valueTag: 'RECI Certified',
     detail:
-      'Clear projection of your Building Energy Rating (BER) uplift and Green Mortgage rate eligibility before you commit.'
+      'Turnkey mounting, hybrid inverter and battery commissioning, RECI certification, and SEAI documentation support.'
   }
 ];
 

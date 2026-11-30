@@ -327,40 +327,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 }
 </file>
 
-<file path="public/.well-known/ard.json">
-{
-  "$schema": "https://ard.spec/v1/schema.json",
-  "version": "1.0",
-  "provider": {
-    "name": "EmeraldGrid Renewables Limited",
-    "url": "https://grants.emeraldgrid-energy.ie"
-  },
-  "entries": [
-    {
-      "id": "seai-eligibility-funnel",
-      "name": "SEAI Solar PV & Heat Pump Eligibility Check",
-      "description": "45-second Eircode property assessment for Irish SEAI solar and heat pump grants.",
-      "url": "https://grants.emeraldgrid-energy.ie/",
-      "mediaType": "text/html"
-    },
-    {
-      "id": "legal-notice",
-      "name": "Company Information & Legal Notice",
-      "description": "Companies Act 2014 Ireland statutory disclosure.",
-      "url": "https://grants.emeraldgrid-energy.ie/legal-notice",
-      "mediaType": "text/html"
-    },
-    {
-      "id": "privacy-policy",
-      "name": "Privacy Policy (EU GDPR)",
-      "description": "EU GDPR & Irish Data Protection Act 2018 privacy notice.",
-      "url": "https://grants.emeraldgrid-energy.ie/privacy-policy",
-      "mediaType": "text/html"
-    }
-  ]
-}
-</file>
-
 <file path="public/favicon.svg">
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="46" fill="none" viewBox="0 0 48 46"><path fill="#863bff" d="M25.946 44.938c-.664.845-2.021.375-2.021-.698V33.937a2.26 2.26 0 0 0-2.262-2.262H10.287c-.92 0-1.456-1.04-.92-1.788l7.48-10.471c1.07-1.497 0-3.578-1.842-3.578H1.237c-.92 0-1.456-1.04-.92-1.788L10.013.474c.214-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.471c-1.07 1.498 0 3.579 1.842 3.579h11.377c.943 0 1.473 1.088.89 1.83L25.947 44.94z" style="fill:#863bff;fill:color(display-p3 .5252 .23 1);fill-opacity:1"/><mask id="a" width="48" height="46" x="0" y="0" maskUnits="userSpaceOnUse" style="mask-type:alpha"><path fill="#000" d="M25.842 44.938c-.664.844-2.021.375-2.021-.698V33.937a2.26 2.26 0 0 0-2.262-2.262H10.183c-.92 0-1.456-1.04-.92-1.788l7.48-10.471c1.07-1.498 0-3.579-1.842-3.579H1.133c-.92 0-1.456-1.04-.92-1.787L9.91.473c.214-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.471c-1.07 1.498 0 3.578 1.842 3.578h11.377c.943 0 1.473 1.088.89 1.832L25.843 44.94z" style="fill:#000;fill-opacity:1"/></mask><g mask="url(#a)"><g filter="url(#b)"><ellipse cx="5.508" cy="14.704" fill="#ede6ff" rx="5.508" ry="14.704" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -4.47 31.516)"/></g><g filter="url(#c)"><ellipse cx="10.399" cy="29.851" fill="#ede6ff" rx="10.399" ry="29.851" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -39.328 7.883)"/></g><g filter="url(#d)"><ellipse cx="5.508" cy="30.487" fill="#7e14ff" rx="5.508" ry="30.487" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.814 -25.913 -14.639)scale(1 -1)"/></g><g filter="url(#e)"><ellipse cx="5.508" cy="30.599" fill="#7e14ff" rx="5.508" ry="30.599" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.814 -32.644 -3.334)scale(1 -1)"/></g><g filter="url(#f)"><ellipse cx="5.508" cy="30.599" fill="#7e14ff" rx="5.508" ry="30.599" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -34.34 30.47)"/></g><g filter="url(#g)"><ellipse cx="14.072" cy="22.078" fill="#ede6ff" rx="14.072" ry="22.078" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="rotate(93.35 24.506 48.493)scale(-1 1)"/></g><g filter="url(#h)"><ellipse cx="3.47" cy="21.501" fill="#7e14ff" rx="3.47" ry="21.501" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.009 28.708 47.59)scale(-1 1)"/></g><g filter="url(#i)"><ellipse cx="3.47" cy="21.501" fill="#7e14ff" rx="3.47" ry="21.501" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.009 28.708 47.59)scale(-1 1)"/></g><g filter="url(#j)"><ellipse cx=".387" cy="8.972" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(39.51 .387 8.972)"/></g><g filter="url(#k)"><ellipse cx="47.523" cy="-6.092" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 47.523 -6.092)"/></g><g filter="url(#l)"><ellipse cx="41.412" cy="6.333" fill="#47bfff" rx="5.971" ry="9.665" style="fill:#47bfff;fill:color(display-p3 .2799 .748 1);fill-opacity:1" transform="rotate(37.892 41.412 6.333)"/></g><g filter="url(#m)"><ellipse cx="-1.879" cy="38.332" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 -1.88 38.332)"/></g><g filter="url(#n)"><ellipse cx="-1.879" cy="38.332" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 -1.88 38.332)"/></g><g filter="url(#o)"><ellipse cx="35.651" cy="29.907" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 35.651 29.907)"/></g><g filter="url(#p)"><ellipse cx="38.418" cy="32.4" fill="#47bfff" rx="5.971" ry="15.297" style="fill:#47bfff;fill:color(display-p3 .2799 .748 1);fill-opacity:1" transform="rotate(37.892 38.418 32.4)"/></g></g><defs><filter id="b" width="60.045" height="41.654" x="-19.77" y="16.149" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="c" width="90.34" height="51.437" x="-54.613" y="-7.533" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="d" width="79.355" height="29.4" x="-49.64" y="2.03" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="e" width="79.579" height="29.4" x="-45.045" y="20.029" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="f" width="79.579" height="29.4" x="-43.513" y="21.178" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="g" width="74.749" height="58.852" x="15.756" y="-17.901" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="h" width="61.377" height="25.362" x="23.548" y="2.284" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="i" width="61.377" height="25.362" x="23.548" y="2.284" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="j" width="56.045" height="63.649" x="-27.636" y="-22.853" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="k" width="54.814" height="64.646" x="20.116" y="-38.415" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="l" width="33.541" height="35.313" x="24.641" y="-11.323" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="m" width="54.814" height="64.646" x="-29.286" y="6.009" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="n" width="54.814" height="64.646" x="-29.286" y="6.009" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="o" width="54.814" height="64.646" x="8.244" y="-2.416" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="p" width="39.409" height="43.623" x="18.713" y="10.588" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter></defs></svg>
 </file>
@@ -533,123 +499,6 @@ export function PrivacyPolicyPage() {
       </div>
     </main>
   );
-}
-</file>
-
-<file path="src/config/offerVariants.ts">
-export type VariantKey = 'A' | 'B';
-
-export interface OfferVariant {
-  variantId: string;
-  offerId: string;
-  eyebrow: string;
-  headline: string;
-  subheadline: string;
-  ctaText: string;
-  ctaMicroCopy: string;
-  proofMicroText: string;
-}
-
-export interface OfferStackItem {
-  id: string;
-  title: string;
-  valueTag: string;
-  detail: string;
-}
-
-export const COMPANY_INFO = {
-  brandName: 'EmeraldGrid Energy',
-  legalName: 'EmeraldGrid Renewables Limited',
-  companyNumber: '718492',
-  vatNumber: 'IE3948210KH',
-  seaiRegNumber: 'SEAI-REG-10482',
-  safeElectricId: 'RECI-88412',
-  liabilityInsurance: '€6,500,000 Public & Employer Liability',
-  registeredAddress: 'Unit 4B, Naas Road Business Park, Dublin 12, D12 X8P4, Ireland',
-  directors: ['Liam O’Connor', 'Siobhán Byrne'] as const,
-  phoneDisplay: '01 555 0194',
-  phoneHref: 'tel:+35315550194',
-  email: 'assessments@emeraldgrid-energy.ie',
-  mainDomainUrl: 'https://www.emeraldgrid-energy.ie/solar-heat-pump-grants',
-  authoritySubline:
-    'Direct Grant Assessment · SEAI & Safe Electric Registered Contractor (Leinster & Dublin)',
-  turnaroundGuarantee: '48-Hour Technical Roof & Grant Report'
-} as const;
-
-export const OFFER_VARIANTS: Record<VariantKey, OfferVariant> = {
-  A: {
-    variantId: 'A_GRANT_DEDUCTED_UPFRONT',
-    offerId: 'SEAI_FIXED_PRICE_BLUEPRINT_2026',
-    eyebrow: 'HOMEOWNERS IN DUBLIN, KILDARE, MEATH & WICKLOW (BUILT PRE-2011)',
-    headline: 'Fixed-Price Solar PV & Heat Pumps — With SEAI Grants Deducted Upfront.',
-    subheadline:
-      'Find out in 45 seconds which SEAI grants your home qualifies for, see your exact LiDAR roof yield, and lock in a written 90-day fixed-price quote with zero hidden scaffolding or fuse-board extras.',
-    ctaText: 'Check My Eircode & Grant Eligibility',
-    ctaMicroCopy: 'Free 48-hour technical blueprint · Takes 45 seconds · Zero obligation',
-    proofMicroText: 'SEAI Registered (#10482) · Safe Electric Certified · ESB NC6 Handled'
-  },
-  B: {
-    variantId: 'B_LIDAR_SAVINGS_AUDIT',
-    offerId: 'SEAI_FIXED_PRICE_BLUEPRINT_2026',
-    eyebrow: 'SEAI-REGISTERED RETROFIT & SOLAR ENGINEERS · LEINSTER',
-    headline: 'Stop Guessing What Your Roof Can Generate. Get a LiDAR Solar & SEAI Grant Audit.',
-    subheadline:
-      'Before you speak to a single salesperson, our engineers model your exact roof pitch, Irish cloud-cover yield, and BER upgrade path—backed by a written fixed-price installation guarantee.',
-    ctaText: 'Get My Free Roof & Grant Audit',
-    ctaMicroCopy: 'Instant eligibility check · 48-hour engineering report · No cold calls',
-    proofMicroText: '€6.5M Insured · Written 90-Day Fixed Price · Full SEAI Paperwork Included'
-  }
-};
-
-export const OFFER_STACK_ITEMS: readonly OfferStackItem[] = [
-  {
-    id: 'lidar',
-    title: '1. Satellite 3D LiDAR Roof & Shading Simulation',
-    valueTag: 'Included (€290 Value)',
-    detail:
-      'Panel-by-panel orientation, chimney shading, and annual kWh output calculated using Irish Met Éireann solar irradiance data.'
-  },
-  {
-    id: 'seai',
-    title: '2. SEAI Grant & ESB Networks NC6 Eligibility Audit',
-    valueTag: 'Included (€190 Value)',
-    detail:
-      'Complete verification of your MPRN, pre-2011 build eligibility, and direct grant deduction paperwork handled by our compliance desk.'
-  },
-  {
-    id: 'fixed-price',
-    title: '3. Written 90-Day Fixed-Price Installation Guarantee',
-    valueTag: 'Contractual Protection',
-    detail:
-      'Your quote includes scaffolding, Safe Electric certification, bird-proofing mesh, and consumer unit upgrades—guaranteed not to increase by €1.'
-  },
-  {
-    id: 'ber',
-    title: '4. Post-Works BER Rating Roadmap',
-    valueTag: 'Included (€150 Value)',
-    detail:
-      'Clear projection of your Building Energy Rating (BER) uplift and Green Mortgage rate eligibility before you commit.'
-  }
-];
-
-export function resolveActiveVariant(): OfferVariant {
-  if (typeof window === 'undefined') return OFFER_VARIANTS.A;
-
-  const params = new URLSearchParams(window.location.search);
-  const queryV = params.get('v');
-  if (queryV === 'A' || queryV === 'B') {
-    document.cookie = `eg_ab_variant=${queryV}; Path=/; Max-Age=2592000; SameSite=Lax`;
-    return OFFER_VARIANTS[queryV];
-  }
-
-  const cookieMatch = document.cookie.match(/(?:^|;\s*)eg_ab_variant=(A|B)/);
-  if (cookieMatch && (cookieMatch[1] === 'A' || cookieMatch[1] === 'B')) {
-    return OFFER_VARIANTS[cookieMatch[1]];
-  }
-
-  const assigned: VariantKey = Math.random() < 0.5 ? 'A' : 'B';
-  document.cookie = `eg_ab_variant=${assigned}; Path=/; Max-Age=2592000; SameSite=Lax`;
-  return OFFER_VARIANTS[assigned];
 }
 </file>
 
@@ -1116,207 +965,6 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 }
 </file>
 
-<file path="public/.well-known/ai-catalog.json">
-{
-  "$schema": "https://ard.spec/v1/schema.json",
-  "version": "1.0",
-  "provider": {
-    "name": "EmeraldGrid Renewables Limited",
-    "url": "https://grants.emeraldgrid-energy.ie"
-  },
-  "entries": [
-    {
-      "id": "seai-eligibility-funnel",
-      "name": "SEAI Solar PV & Heat Pump Eligibility Check",
-      "description": "45-second Eircode property assessment for Irish SEAI solar and heat pump grants.",
-      "url": "https://grants.emeraldgrid-energy.ie/",
-      "mediaType": "text/html"
-    },
-    {
-      "id": "legal-notice",
-      "name": "Company Information & Legal Notice",
-      "description": "Companies Act 2014 Ireland statutory disclosure.",
-      "url": "https://grants.emeraldgrid-energy.ie/legal-notice",
-      "mediaType": "text/html"
-    },
-    {
-      "id": "privacy-policy",
-      "name": "Privacy Policy (EU GDPR)",
-      "description": "EU GDPR & Irish Data Protection Act 2018 privacy notice.",
-      "url": "https://grants.emeraldgrid-energy.ie/privacy-policy",
-      "mediaType": "text/html"
-    }
-  ]
-}
-</file>
-
-<file path="public/ai-catalog.json">
-{
-  "$schema": "https://ard.spec/v1/schema.json",
-  "version": "1.0",
-  "provider": {
-    "name": "EmeraldGrid Renewables Limited",
-    "url": "https://grants.emeraldgrid-energy.ie"
-  },
-  "entries": [
-    {
-      "id": "seai-eligibility-funnel",
-      "name": "SEAI Solar PV & Heat Pump Eligibility Check",
-      "description": "45-second Eircode property assessment for Irish SEAI solar and heat pump grants.",
-      "url": "https://grants.emeraldgrid-energy.ie/",
-      "mediaType": "text/html"
-    },
-    {
-      "id": "legal-notice",
-      "name": "Company Information & Legal Notice",
-      "description": "Companies Act 2014 Ireland statutory disclosure.",
-      "url": "https://grants.emeraldgrid-energy.ie/legal-notice",
-      "mediaType": "text/html"
-    },
-    {
-      "id": "privacy-policy",
-      "name": "Privacy Policy (EU GDPR)",
-      "description": "EU GDPR & Irish Data Protection Act 2018 privacy notice.",
-      "url": "https://grants.emeraldgrid-energy.ie/privacy-policy",
-      "mediaType": "text/html"
-    }
-  ]
-}
-</file>
-
-<file path="src/components/CookieBanner.tsx">
-import { useState, useEffect } from 'react';
-import { getSavedConsent, applyConsentDecision } from '../utils/consent';
-import { COMPANY_INFO } from '../config/offerVariants';
-
-interface CookieBannerProps {
-  forceOpen?: boolean;
-  onClose?: () => void;
-}
-
-export default function CookieBanner({ forceOpen = false, onClose }: CookieBannerProps) {
-  const [visible, setVisible] = useState(false);
-  const [showGranular, setShowGranular] = useState(false);
-  const [analyticsChecked, setAnalyticsChecked] = useState(false);
-  const [marketingChecked, setMarketingChecked] = useState(false);
-
-  useEffect(() => {
-    const existing = getSavedConsent();
-    if (existing) {
-      setAnalyticsChecked(existing.analytics);
-      setMarketingChecked(existing.marketing);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setVisible(true);
-    }, 1800);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (forceOpen) setVisible(true);
-  }, [forceOpen]);
-
-  if (!visible) return null;
-
-  const handleDecision = (analytics: boolean, marketing: boolean) => {
-    applyConsentDecision({ analytics, marketing });
-    setVisible(false);
-    if (onClose) onClose();
-  };
-
-  return (
-    <aside
-      aria-label="Cookie and Privacy Preferences"
-      className="fixed bottom-0 inset-x-0 z-50 bg-slate-950 text-white border-t-2 border-emerald-500 p-4 sm:p-6 shadow-2xl"
-    >
-      <div className="max-w-6xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div className="max-w-2xl">
-          <p className="text-sm font-extrabold text-white mb-1">
-            Cookie &amp; Privacy Settings (EU GDPR &amp; Irish ePrivacy Regulations)
-          </p>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            {COMPANY_INFO.legalName} uses strictly necessary cookies to secure your assessment form and store your A/B test variant. With your explicit consent, we also use analytics and advertising measurement tags (Google Ads / Meta) to measure campaign performance. Read our{' '}
-            <a
-              href="/privacy-policy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline text-emerald-400 font-semibold"
-            >
-              Privacy Policy
-            </a>
-            .
-          </p>
-
-          {showGranular && (
-            <div className="mt-3 pt-3 border-t border-slate-800 flex flex-wrap gap-6 text-xs">
-              <label className="inline-flex items-center gap-2 text-slate-300">
-                <input type="checkbox" checked disabled className="w-4 h-4" />
-                <span>Strictly Necessary (Always Active)</span>
-              </label>
-              <label className="inline-flex items-center gap-2 text-white cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={analyticsChecked}
-                  onChange={(e) => setAnalyticsChecked(e.target.checked)}
-                  className="w-4 h-4 accent-emerald-500"
-                />
-                <span>Analytics Measurement</span>
-              </label>
-              <label className="inline-flex items-center gap-2 text-white cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={marketingChecked}
-                  onChange={(e) => setMarketingChecked(e.target.checked)}
-                  className="w-4 h-4 accent-emerald-500"
-                />
-                <span>Marketing Attribution</span>
-              </label>
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowGranular((prev) => !prev)}
-            className="min-h-[48px] px-4 bg-transparent hover:bg-slate-800 text-slate-200 border border-slate-600 text-xs font-bold cursor-pointer"
-          >
-            {showGranular ? 'Hide Settings' : 'Customise'}
-          </button>
-
-          {showGranular && (
-            <button
-              type="button"
-              onClick={() => handleDecision(analyticsChecked, marketingChecked)}
-              className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
-            >
-              Save Selection
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => handleDecision(false, false)}
-            className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
-          >
-            Reject All (Necessary Only)
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleDecision(true, true)}
-            className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
-          >
-            Accept All
-          </button>
-        </div>
-      </div>
-    </aside>
-  );
-}
-</file>
-
 <file path="src/components/FunnelErrorBoundary.tsx">
 // src/components/FunnelErrorBoundary.tsx
 import { Component, type ErrorInfo, type ReactNode } from 'react';
@@ -1576,85 +1224,6 @@ export default function Hero({ variant, onStartFunnel }: HeroProps) {
         </div>
       </div>
     </header>
-  );
-}
-</file>
-
-<file path="src/components/LegalFooter.tsx">
-// src/components/LegalFooter.tsx
-import { COMPANY_INFO } from '../config/offerVariants';
-
-interface LegalFooterProps {
-  onOpenCookieSettings: () => void;
-}
-
-export default function LegalFooter({ onOpenCookieSettings }: LegalFooterProps) {
-  return (
-    <footer className="bg-slate-950 text-slate-300 border-t-2 border-slate-800 py-10 text-xs">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-slate-800">
-          <div>
-            <p className="font-extrabold text-white text-sm mb-1">{COMPANY_INFO.legalName}</p>
-            <p className="leading-relaxed text-slate-300">
-              Registered in Ireland (CRO No. {COMPANY_INFO.companyNumber}) · VAT Reg:{' '}
-              {COMPANY_INFO.vatNumber}
-              <br />
-              Registered Office: {COMPANY_INFO.registeredAddress}
-              <br />
-              Directors: {COMPANY_INFO.directors.join(', ')}
-            </p>
-          </div>
-
-          <div className="md:text-right flex flex-col md:items-end justify-between gap-3">
-            <p className="text-slate-300">
-              Tel:{' '}
-              <a href={COMPANY_INFO.phoneHref} className="text-white underline font-semibold">
-                {COMPANY_INFO.phoneDisplay}
-              </a>{' '}
-              · Email:{' '}
-              <a href={`mailto:${COMPANY_INFO.email}`} className="text-white underline font-semibold">
-                {COMPANY_INFO.email}
-              </a>
-            </p>
-
-            <nav
-              aria-label="Legal and Privacy Links"
-              className="flex flex-wrap gap-5 font-bold text-slate-200"
-            >
-              <a
-                href="/legal-notice"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-emerald-400 underline"
-              >
-                Company Information &amp; Legal Notice
-              </a>
-              <a
-                href="/privacy-policy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-emerald-400 underline"
-              >
-                Privacy Policy (EU GDPR)
-              </a>
-              <button
-                type="button"
-                onClick={onOpenCookieSettings}
-                className="hover:text-emerald-400 underline cursor-pointer"
-              >
-                Cookie Settings / Withdraw Consent
-              </button>
-            </nav>
-          </div>
-        </div>
-
-        <p className="pt-5 text-slate-300">
-          © {new Date().getFullYear()} {COMPANY_INFO.legalName}. SEAI Registered Contractor (
-          {COMPANY_INFO.seaiRegNumber}) · Safe Electric ({COMPANY_INFO.safeElectricId}). Demo
-          Prototype with Simulated Company Data.
-        </p>
-      </div>
-    </footer>
   );
 }
 </file>
@@ -2701,8 +2270,414 @@ export default function ThankYouView({ submission }: ThankYouViewProps) {
 }
 </file>
 
+<file path="src/config/offerVariants.ts">
+export type VariantKey = 'A' | 'B';
+
+export interface OfferVariant {
+  variantId: string;
+  offerId: string;
+  eyebrow: string;
+  headline: string;
+  subheadline: string;
+  ctaText: string;
+  ctaMicroCopy: string;
+  proofMicroText: string;
+}
+
+export interface OfferStackItem {
+  id: string;
+  title: string;
+  valueTag: string;
+  detail: string;
+}
+
+export const COMPANY_INFO = {
+  brandName: 'EmeraldGrid Energy',
+  legalName: 'EmeraldGrid Renewables Limited',
+  companyNumber: '718492',
+  vatNumber: 'IE3948210KH',
+  seaiRegNumber: 'SEAI-REG-10482',
+  safeElectricId: 'RECI-88412',
+  liabilityInsurance: '€6,500,000 Public & Employer Liability',
+  registeredAddress: 'Unit 4B, Naas Road Business Park, Dublin 12, D12 X8P4, Ireland',
+  directors: ['Liam O’Connor', 'Siobhán Byrne'] as const,
+  phoneDisplay: '01 555 0194',
+  phoneHref: 'tel:+35315550194',
+  email: 'assessments@emeraldgrid-energy.ie',
+  mainDomainUrl: 'https://www.emeraldgrid-energy.ie/solar-heat-pump-grants',
+  authoritySubline:
+    'Direct Grant Assessment · SEAI & Safe Electric Registered Contractor (Leinster & Dublin)',
+  turnaroundGuarantee: '48-Hour Technical Roof & Grant Report'
+} as const;
+
+export const OFFER_VARIANTS: Record<VariantKey, OfferVariant> = {
+  A: {
+    variantId: 'A_GRANT_DEDUCTED_UPFRONT',
+    offerId: 'SEAI_FIXED_PRICE_BLUEPRINT_2026',
+    eyebrow: 'HOMEOWNERS IN DUBLIN, KILDARE, MEATH & WICKLOW (BUILT PRE-2011)',
+    headline: 'Fixed-Price Solar PV & Heat Pumps — With SEAI Grants Deducted Upfront.',
+    subheadline:
+      'Find out in 45 seconds which SEAI grants your home qualifies for, see your exact LiDAR roof yield, and lock in a written 90-day fixed-price quote with zero hidden scaffolding or fuse-board extras.',
+    ctaText: 'Check My Eircode & Grant Eligibility',
+    ctaMicroCopy: 'Free 48-hour technical blueprint · Takes 45 seconds · Zero obligation',
+    proofMicroText: 'SEAI Registered (#10482) · Safe Electric Certified · ESB NC6 Handled'
+  },
+  B: {
+    variantId: 'B_LIDAR_SAVINGS_AUDIT',
+    offerId: 'SEAI_FIXED_PRICE_BLUEPRINT_2026',
+    eyebrow: 'SEAI-REGISTERED RETROFIT & SOLAR ENGINEERS · LEINSTER',
+    headline: 'Stop Guessing What Your Roof Can Generate. Get a LiDAR Solar & SEAI Grant Audit.',
+    subheadline:
+      'Before you speak to a single salesperson, our engineers model your exact roof pitch, Irish cloud-cover yield, and BER upgrade path—backed by a written fixed-price installation guarantee.',
+    ctaText: 'Get My Free Roof & Grant Audit',
+    ctaMicroCopy: 'Instant eligibility check · 48-hour engineering report · No cold calls',
+    proofMicroText: '€6.5M Insured · Written 90-Day Fixed Price · Full SEAI Paperwork Included'
+  }
+};
+
+export const OFFER_STACK_ITEMS: readonly OfferStackItem[] = [
+  {
+    id: 'lidar',
+    title: '1. Satellite 3D LiDAR Roof & Shading Simulation',
+    valueTag: 'Included (€290 Value)',
+    detail:
+      'Panel-by-panel orientation, chimney shading, and annual kWh output calculated using Irish Met Éireann solar irradiance data.'
+  },
+  {
+    id: 'seai',
+    title: '2. SEAI Grant & ESB Networks NC6 Eligibility Audit',
+    valueTag: 'Included (€190 Value)',
+    detail:
+      'Complete verification of your MPRN, pre-2011 build eligibility, and direct grant deduction paperwork handled by our compliance desk.'
+  },
+  {
+    id: 'fixed-price',
+    title: '3. Written 90-Day Fixed-Price Installation Guarantee',
+    valueTag: 'Contractual Protection',
+    detail:
+      'Your quote includes scaffolding, Safe Electric certification, bird-proofing mesh, and consumer unit upgrades—guaranteed not to increase by €1.'
+  },
+  {
+    id: 'ber',
+    title: '4. Post-Works BER Rating Roadmap',
+    valueTag: 'Included (€150 Value)',
+    detail:
+      'Clear projection of your Building Energy Rating (BER) uplift and Green Mortgage rate eligibility before you commit.'
+  }
+];
+
+export function resolveActiveVariant(): OfferVariant {
+  if (typeof window === 'undefined') return OFFER_VARIANTS.A;
+
+  const params = new URLSearchParams(window.location.search);
+  const queryV = params.get('v');
+  if (queryV === 'A' || queryV === 'B') {
+    document.cookie = `eg_ab_variant=${queryV}; Path=/; Max-Age=2592000; SameSite=Lax`;
+    return OFFER_VARIANTS[queryV];
+  }
+
+  const cookieMatch = document.cookie.match(/(?:^|;\s*)eg_ab_variant=(A|B)/);
+  if (cookieMatch && (cookieMatch[1] === 'A' || cookieMatch[1] === 'B')) {
+    return OFFER_VARIANTS[cookieMatch[1]];
+  }
+
+  const assigned: VariantKey = 'A';
+  document.cookie = `eg_ab_variant=${assigned}; Path=/; Max-Age=2592000; SameSite=Lax`;
+  return OFFER_VARIANTS[assigned];
+}
+</file>
+
 <file path="src/index.css">
 @import "tailwindcss";
+</file>
+
+<file path="public/.well-known/ard.json">
+{
+  "$schema": "https://ard.spec/v1/schema.json",
+  "version": "1.0",
+  "provider": {
+    "name": "EmeraldGrid Renewables Limited",
+    "url": "https://grants.emeraldgrid-energy.ie"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:emeraldgrid-energy.ie:solar:seai-eligibility-funnel",
+      "displayName": "SEAI Solar PV & Heat Pump Eligibility Check",
+      "description": "45-second Eircode property assessment and 3D LiDAR roof blueprint for Irish SEAI solar and heat pump grants.",
+      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "representativeQueries": [
+        "check SEAI solar grant eligibility Ireland",
+        "solar PV and heat pump fixed price quote Dublin",
+        "48 hour LiDAR roof assessment Eircode Ireland"
+      ]
+    },
+    {
+      "identifier": "urn:air:emeraldgrid-energy.ie:compliance:legal-notice",
+      "displayName": "Company Information & Legal Notice (Ireland)",
+      "description": "Companies Act 2014 Ireland statutory disclosure and SEAI/RECI registration details.",
+      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "representativeQueries": [
+        "EmeraldGrid Renewables Limited CRO company registration Ireland",
+        "SEAI registered solar contractor Dublin legal notice"
+      ]
+    }
+  ]
+}
+</file>
+
+<file path="src/components/CookieBanner.tsx">
+import { useState, useEffect } from 'react';
+import { getSavedConsent, applyConsentDecision } from '../utils/consent';
+import { COMPANY_INFO } from '../config/offerVariants';
+
+interface CookieBannerProps {
+  forceOpen?: boolean;
+  onClose?: () => void;
+}
+
+export default function CookieBanner({ forceOpen = false, onClose }: CookieBannerProps) {
+  const [visible, setVisible] = useState(false);
+  const [showGranular, setShowGranular] = useState(false);
+  const [analyticsChecked, setAnalyticsChecked] = useState(false);
+  const [marketingChecked, setMarketingChecked] = useState(false);
+
+  useEffect(() => {
+    const existing = getSavedConsent();
+    if (existing) {
+      setAnalyticsChecked(existing.analytics);
+      setMarketingChecked(existing.marketing);
+      return;
+    }
+
+    let revealed = false;
+    const reveal = () => {
+      if (revealed) return;
+      revealed = true;
+      setVisible(true);
+    };
+
+    const timer = window.setTimeout(reveal, 4500);
+    window.addEventListener('pointerdown', reveal, { once: true, passive: true });
+    window.addEventListener('keydown', reveal, { once: true });
+    window.addEventListener('scroll', reveal, { once: true, passive: true });
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', reveal);
+      window.removeEventListener('keydown', reveal);
+      window.removeEventListener('scroll', reveal);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (forceOpen) setVisible(true);
+  }, [forceOpen]);
+
+  if (!visible) return null;
+
+  const handleDecision = (analytics: boolean, marketing: boolean) => {
+    applyConsentDecision({ analytics, marketing });
+    setVisible(false);
+    if (onClose) onClose();
+  };
+
+  return (
+    <aside
+      aria-label="Cookie and Privacy Preferences"
+      className="fixed bottom-0 inset-x-0 z-50 bg-slate-950 text-white border-t-2 border-emerald-500 p-4 sm:p-6 shadow-2xl"
+    >
+      <div className="max-w-6xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="max-w-2xl">
+          <p className="text-sm font-extrabold text-white mb-1">
+            Cookie &amp; Privacy Settings (EU GDPR &amp; Irish ePrivacy Regulations)
+          </p>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            {COMPANY_INFO.legalName} uses strictly necessary cookies to secure your assessment form and store your A/B test variant. With your explicit consent, we also use analytics and advertising measurement tags (Google Ads / Meta) to measure campaign performance. Read our{' '}
+            <a
+              href="/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline text-emerald-400 font-semibold"
+            >
+              Privacy Policy
+            </a>
+            .
+          </p>
+
+          {showGranular && (
+            <div className="mt-3 pt-3 border-t border-slate-800 flex flex-wrap gap-6 text-xs">
+              <label className="inline-flex items-center gap-2 text-slate-300">
+                <input type="checkbox" checked disabled className="w-4 h-4" />
+                <span>Strictly Necessary (Always Active)</span>
+              </label>
+              <label className="inline-flex items-center gap-2 text-white cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={analyticsChecked}
+                  onChange={(e) => setAnalyticsChecked(e.target.checked)}
+                  className="w-4 h-4 accent-emerald-500"
+                />
+                <span>Analytics Measurement</span>
+              </label>
+              <label className="inline-flex items-center gap-2 text-white cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={marketingChecked}
+                  onChange={(e) => setMarketingChecked(e.target.checked)}
+                  className="w-4 h-4 accent-emerald-500"
+                />
+                <span>Marketing Attribution</span>
+              </label>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowGranular((prev) => !prev)}
+            className="min-h-[48px] px-4 bg-transparent hover:bg-slate-800 text-slate-200 border border-slate-600 text-xs font-bold cursor-pointer"
+          >
+            {showGranular ? 'Hide Settings' : 'Customise'}
+          </button>
+
+          {showGranular && (
+            <button
+              type="button"
+              onClick={() => handleDecision(analyticsChecked, marketingChecked)}
+              className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
+            >
+              Save Selection
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => handleDecision(false, false)}
+            className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
+          >
+            Reject All (Necessary Only)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDecision(true, true)}
+            className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
+          >
+            Accept All
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+</file>
+
+<file path="src/components/LegalFooter.tsx">
+import { COMPANY_INFO } from '../config/offerVariants';
+
+interface LegalFooterProps {
+  onOpenCookieSettings: () => void;
+}
+
+export default function LegalFooter({ onOpenCookieSettings }: LegalFooterProps) {
+  return (
+    <footer className="bg-slate-950 text-slate-300 border-t-2 border-slate-800 py-10 text-xs">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-slate-800">
+          <div className="md:col-span-6">
+            <p className="font-extrabold text-white text-sm mb-2">{COMPANY_INFO.legalName}</p>
+            <p className="leading-relaxed text-slate-300">
+              Registered in Ireland (CRO No. {COMPANY_INFO.companyNumber}) · VAT Reg:{' '}
+              {COMPANY_INFO.vatNumber}
+              <br />
+              Registered Office: {COMPANY_INFO.registeredAddress}
+              <br />
+              Directors: {COMPANY_INFO.directors.join(', ')}
+            </p>
+          </div>
+
+          <div className="md:col-span-3">
+            <p className="font-extrabold text-white uppercase tracking-wider text-[11px] mb-2">
+              Dublin Engineering Desk
+            </p>
+            <ul className="space-y-1.5 text-slate-300">
+              <li>
+                Tel:{' '}
+                <a
+                  href={COMPANY_INFO.phoneHref}
+                  className="text-white underline font-semibold hover:text-emerald-400"
+                >
+                  {COMPANY_INFO.phoneDisplay}
+                </a>
+              </li>
+              <li>
+                Email:{' '}
+                <a
+                  href={`mailto:${COMPANY_INFO.email}`}
+                  className="text-white underline font-semibold hover:text-emerald-400 break-all"
+                >
+                  {COMPANY_INFO.email}
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="md:col-span-3">
+            <p className="font-extrabold text-white uppercase tracking-wider text-[11px] mb-2">
+              Legal &amp; Compliance
+            </p>
+            <nav aria-label="Legal and Privacy Links">
+              <ul className="space-y-1.5 font-semibold text-slate-200">
+                <li>
+                  <a
+                    href="/legal-notice"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-emerald-400 underline"
+                  >
+                    Company Information &amp; Legal Notice
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/privacy-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-emerald-400 underline"
+                  >
+                    Privacy Policy (EU GDPR)
+                  </a>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenCookieSettings}
+                    className="hover:text-emerald-400 underline cursor-pointer text-left"
+                  >
+                    Cookie Settings / Withdraw Consent
+                  </button>
+                </li>
+              </ul>
+            </nav>
+          </div>
+        </div>
+
+        <div className="pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-slate-300">
+          <p>
+            © {new Date().getFullYear()} {COMPANY_INFO.legalName}. All rights reserved.
+          </p>
+          <p>
+            SEAI Registered ({COMPANY_INFO.seaiRegNumber}) · Safe Electric (
+            {COMPANY_INFO.safeElectricId}) · Demo Prototype
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
 </file>
 
 <file path="vercel.json">
@@ -2807,6 +2782,78 @@ export default defineConfig({
     cssCodeSplit: false
   }
 })
+</file>
+
+<file path="public/.well-known/ai-catalog.json">
+{
+  "$schema": "https://ard.spec/v1/schema.json",
+  "version": "1.0",
+  "provider": {
+    "name": "EmeraldGrid Renewables Limited",
+    "url": "https://grants.emeraldgrid-energy.ie"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:emeraldgrid-energy.ie:solar:seai-eligibility-funnel",
+      "displayName": "SEAI Solar PV & Heat Pump Eligibility Check",
+      "description": "45-second Eircode property assessment and 3D LiDAR roof blueprint for Irish SEAI solar and heat pump grants.",
+      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "representativeQueries": [
+        "check SEAI solar grant eligibility Ireland",
+        "solar PV and heat pump fixed price quote Dublin",
+        "48 hour LiDAR roof assessment Eircode Ireland"
+      ]
+    },
+    {
+      "identifier": "urn:air:emeraldgrid-energy.ie:compliance:legal-notice",
+      "displayName": "Company Information & Legal Notice (Ireland)",
+      "description": "Companies Act 2014 Ireland statutory disclosure and SEAI/RECI registration details.",
+      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "representativeQueries": [
+        "EmeraldGrid Renewables Limited CRO company registration Ireland",
+        "SEAI registered solar contractor Dublin legal notice"
+      ]
+    }
+  ]
+}
+</file>
+
+<file path="public/ai-catalog.json">
+{
+  "$schema": "https://ard.spec/v1/schema.json",
+  "version": "1.0",
+  "provider": {
+    "name": "EmeraldGrid Renewables Limited",
+    "url": "https://grants.emeraldgrid-energy.ie"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:emeraldgrid-energy.ie:solar:seai-eligibility-funnel",
+      "displayName": "SEAI Solar PV & Heat Pump Eligibility Check",
+      "description": "45-second Eircode property assessment and 3D LiDAR roof blueprint for Irish SEAI solar and heat pump grants.",
+      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "representativeQueries": [
+        "check SEAI solar grant eligibility Ireland",
+        "solar PV and heat pump fixed price quote Dublin",
+        "48 hour LiDAR roof assessment Eircode Ireland"
+      ]
+    },
+    {
+      "identifier": "urn:air:emeraldgrid-energy.ie:compliance:legal-notice",
+      "displayName": "Company Information & Legal Notice (Ireland)",
+      "description": "Companies Act 2014 Ireland statutory disclosure and SEAI/RECI registration details.",
+      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "representativeQueries": [
+        "EmeraldGrid Renewables Limited CRO company registration Ireland",
+        "SEAI registered solar contractor Dublin legal notice"
+      ]
+    }
+  ]
+}
 </file>
 
 <file path="index.html">
