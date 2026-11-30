@@ -100,7 +100,7 @@ export default function ThankYouView({ submission }: ThankYouViewProps) {
             </div>
             <a
               href={COMPANY_INFO.phoneHref}
-              className="min-h-[52px] px-5 bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-sm inline-flex items-center justify-center border-2 border-slate-900 shrink-0"
+              className="min-h-[52px] px-5 bg-orange-700 hover:bg-orange-800 text-white font-extrabold text-sm inline-flex items-center justify-center border-2 border-slate-900 shrink-0"
             >
               Call Desk: {COMPANY_INFO.phoneDisplay}
             </a>

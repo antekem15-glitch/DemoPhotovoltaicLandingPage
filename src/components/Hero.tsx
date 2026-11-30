@@ -111,7 +111,7 @@ export default function Hero({ variant, onStartFunnel }: HeroProps) {
 
                 <button
                   type="submit"
-                  className="min-h-[56px] px-6 bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-base tracking-tight flex items-center justify-center gap-2 border-2 border-orange-400 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="min-h-[56px] px-6 bg-orange-700 hover:bg-orange-800 text-white font-extrabold text-base tracking-tight flex items-center justify-center gap-2 border-2 border-orange-400 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <span>{variant.ctaText}</span>
                   <ArrowRight className="w-5 h-5 shrink-0" aria-hidden="true" />

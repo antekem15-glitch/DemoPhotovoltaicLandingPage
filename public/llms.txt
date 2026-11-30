@@ -1,0 +1,9 @@
+# EmeraldGrid Energy — SEAI Solar PV & Heat Pump Grants (Ireland)
+
+> Official subdomain campaign funnel for EmeraldGrid Renewables Limited (CRO No. 718492), an SEAI-registered (#10482) and Safe Electric (RECI-88412) certified solar PV and heat pump installer serving Leinster and Greater Dublin, Ireland.
+
+## Key Resources
+- [Solar PV & Heat Pump Grant Eligibility Funnel](https://grants.emeraldgrid-energy.ie/): 45-second Eircode eligibility check and 48-hour 3D LiDAR roof & SEAI grant blueprint.
+- [Main Service Overview](https://www.emeraldgrid-energy.ie/solar-heat-pump-grants): Full technical specifications and grant tiers.
+- [Company Information & Legal Notice](https://grants.emeraldgrid-energy.ie/legal-notice): Companies Act 2014 Ireland statutory disclosure.
+- [Privacy Policy](https://grants.emeraldgrid-energy.ie/privacy-policy): EU GDPR & Irish Data Protection Act 2018 compliance notice.

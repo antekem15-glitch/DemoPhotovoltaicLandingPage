@@ -12,7 +12,7 @@ export default function LegalFooter({ onOpenCookieSettings }: LegalFooterProps) 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-slate-800">
           <div>
             <p className="font-extrabold text-white text-sm mb-1">{COMPANY_INFO.legalName}</p>
-            <p className="leading-relaxed text-slate-400">
+            <p className="leading-relaxed text-slate-300">
               Registered in Ireland (CRO No. {COMPANY_INFO.companyNumber}) · VAT Reg:{' '}
               {COMPANY_INFO.vatNumber}
               <br />
@@ -23,7 +23,7 @@ export default function LegalFooter({ onOpenCookieSettings }: LegalFooterProps) 
           </div>
 
           <div className="md:text-right flex flex-col md:items-end justify-between gap-3">
-            <p className="text-slate-400">
+            <p className="text-slate-300">
               Tel:{' '}
               <a href={COMPANY_INFO.phoneHref} className="text-white underline font-semibold">
                 {COMPANY_INFO.phoneDisplay}
@@ -65,7 +65,7 @@ export default function LegalFooter({ onOpenCookieSettings }: LegalFooterProps) 
           </div>
         </div>
 
-        <p className="pt-5 text-slate-500">
+        <p className="pt-5 text-slate-300">
           © {new Date().getFullYear()} {COMPANY_INFO.legalName}. SEAI Registered Contractor (
           {COMPANY_INFO.seaiRegNumber}) · Safe Electric ({COMPANY_INFO.safeElectricId}). Demo
           Prototype with Simulated Company Data.

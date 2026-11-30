@@ -10,11 +10,22 @@
       content="Check your Eircode in 45 seconds for SEAI solar &amp; heat pump grant eligibility. Fixed-price installation across Leinster &amp; Dublin by SEAI &amp; Safe Electric registered engineers."
     />
 
-    <!-- Mixed-Use Traffic Mode: Indexable + Canonical to Main Domain -->
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://www.emeraldgrid-energy.ie/solar-heat-pump-grants" />
 
-    <!-- Google Consent Mode v2: Strict Default Denied BEFORE any Tag Manager loads -->
+    <!-- Critical Above-the-Fold CSS for Instant First Paint (Speed Index < 1.0s) -->
+    <style>
+      *,*::before,*::after{box-sizing:border-box}
+      body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8fafc;color:#0f172a;-webkit-font-smoothing:antialiased}
+      .shell-hdr{background:#0f172a;color:#fff;border-bottom:2px solid #1e293b}
+      .shell-top{max-width:72rem;margin:0 auto;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b}
+      .shell-hero{max-width:72rem;margin:0 auto;padding:2.5rem 1.5rem}
+      .shell-tag{display:inline-block;background:#022c22;border:1px solid #059669;color:#6ee7b7;font-size:.75rem;font-weight:700;padding:.25rem .75rem;margin-bottom:1.25rem}
+      .shell-h1{font-size:2.25rem;font-weight:800;line-height:1.12;margin:0 0 1.25rem;max-width:42rem}
+      .shell-p{font-size:1.05rem;line-height:1.6;color:#e2e8f0;max-width:40rem;margin:0}
+    </style>
+
+    <!-- Google Consent Mode v2: Strict Default Denied -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag() {
@@ -30,7 +41,20 @@
     </script>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Instant SSR-like Shell replaced seamlessly on React mount -->
+      <header class="shell-hdr">
+        <div class="shell-top">
+          <strong>EmeraldGrid Energy</strong>
+          <span>01 555 0194</span>
+        </div>
+        <div class="shell-hero">
+          <span class="shell-tag">HOMEOWNERS IN DUBLIN, KILDARE, MEATH &amp; WICKLOW</span>
+          <h1 class="shell-h1">Fixed-Price Solar PV &amp; Heat Pumps — With SEAI Grants Deducted Upfront.</h1>
+          <p class="shell-p">Find out in 45 seconds which SEAI grants your home qualifies for, see your exact LiDAR roof yield, and lock in a written 90-day fixed-price quote.</p>
+        </div>
+      </header>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

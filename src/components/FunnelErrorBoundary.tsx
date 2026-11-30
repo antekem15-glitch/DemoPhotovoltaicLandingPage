@@ -48,7 +48,7 @@ export default class FunnelErrorBoundary extends Component<
           </p>
           <a
             href={COMPANY_INFO.phoneHref}
-            className="inline-flex items-center justify-center min-h-[52px] px-6 bg-orange-600 text-white font-extrabold border-2 border-slate-900"
+            className="inline-flex items-center justify-center min-h-[52px] px-6 bg-orange-700 text-white font-extrabold border-2 border-slate-900"
           >
             Call Now: {COMPANY_INFO.phoneDisplay}
           </a>

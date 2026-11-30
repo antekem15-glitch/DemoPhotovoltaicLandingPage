@@ -75,7 +75,7 @@ export default function OfferStack({ onJumpToFunnel }: OfferStackProps) {
               <button
                 type="button"
                 onClick={onJumpToFunnel}
-                className="w-full min-h-[56px] px-5 bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-base flex items-center justify-center gap-2 border-2 border-slate-900 transition-colors cursor-pointer"
+                className="w-full min-h-[56px] px-5 bg-orange-700 hover:bg-orange-800 text-white font-extrabold text-base flex items-center justify-center gap-2 border-2 border-slate-900 transition-colors cursor-pointer"
               >
                 <span>Start 45-Second Eligibility Check</span>
                 <ArrowDown className="w-5 h-5 shrink-0" aria-hidden="true" />

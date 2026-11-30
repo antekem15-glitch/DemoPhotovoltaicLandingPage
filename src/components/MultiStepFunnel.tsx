@@ -278,7 +278,7 @@ export default function MultiStepFunnel({
             </div>
             <div
               className="w-full h-2.5 bg-slate-700 overflow-hidden"
-              role="progressbar"
+              role="progressbar" aria-label="Eligibility check progress"
               aria-valuenow={progressPercent}
               aria-valuemin={0}
               aria-valuemax={100}
@@ -466,7 +466,7 @@ export default function MultiStepFunnel({
                 <button
                   type="button"
                   onClick={handleStep2Continue}
-                  className="w-full min-h-[56px] px-6 bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-base flex items-center justify-center gap-2 border-2 border-slate-900 cursor-pointer"
+                  className="w-full min-h-[56px] px-6 bg-orange-700 hover:bg-orange-800 text-white font-extrabold text-base flex items-center justify-center gap-2 border-2 border-slate-900 cursor-pointer"
                 >
                   <span>Verify SEAI Grant &amp; Roof Slot</span>
                   <ArrowRight className="w-5 h-5" aria-hidden="true" />
@@ -687,7 +687,7 @@ export default function MultiStepFunnel({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full min-h-[58px] px-6 bg-orange-600 hover:bg-orange-500 disabled:bg-slate-400 text-white font-extrabold text-base flex items-center justify-center gap-2 border-2 border-slate-900 transition-colors cursor-pointer"
+                  className="w-full min-h-[58px] px-6 bg-orange-700 hover:bg-orange-800 disabled:bg-slate-400 text-white font-extrabold text-base flex items-center justify-center gap-2 border-2 border-slate-900 transition-colors cursor-pointer"
                 >
                   <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>
