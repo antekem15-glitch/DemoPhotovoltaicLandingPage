@@ -1759,125 +1759,6 @@ export default function OfferStack({ onJumpToFunnel }: OfferStackProps) {
 }
 </file>
 
-<file path="src/components/ProofMatrix.tsx">
-import { Compass, FileCheck2, Wrench, type LucideIcon } from 'lucide-react';
-
-interface ProcessStep {
-  step: string;
-  title: string;
-  icon: LucideIcon;
-  description: string;
-}
-
-const STEPS: readonly ProcessStep[] = [
-  {
-    step: 'PHASE 01',
-    title: '45-Second Eircode & Property Check',
-    icon: Compass,
-    description:
-      'Select your home type and target upgrade below. Our Dublin desk runs a 3D LiDAR satellite check on your roof pitch, orientation, and chimney shading.'
-  },
-  {
-    step: 'PHASE 02',
-    title: 'SEAI Grant & ESB Networks Verification',
-    icon: FileCheck2,
-    description:
-      'We verify your pre-2011 build status and MPRN eligibility so SEAI grants are factored into your written fixed-price proposal from day one.'
-  },
-  {
-    step: 'PHASE 03',
-    title: '1–2 Day Clean Installation & BER Sign-Off',
-    icon: Wrench,
-    description:
-      'Our in-house Safe Electric and roofing teams complete installation, bird-proofing, and ESB NC6 notification—with zero subcontractor markups.'
-  }
-];
-
-export default function ProofMatrix() {
-  return (
-    <section
-      aria-labelledby="process-heading"
-      className="py-12 sm:py-16 bg-slate-50 border-b-2 border-slate-200"
-    >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
-              HOW IT WORKS · ZERO-SURPRISE ENGINEERING
-            </p>
-            <h2
-              id="process-heading"
-              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900"
-            >
-              From Eircode Check to Fixed-Price Installation in 3 Clear Steps
-            </h2>
-          </div>
-          <p className="text-sm text-slate-700 font-medium max-w-md">
-            Built for Irish weather and grid rules: no generic calculators, no high-pressure kitchen-table sales pitches.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {STEPS.map((item) => {
-            const IconComponent = item.icon;
-            return (
-              <article
-                key={item.step}
-                className="bg-white border-2 border-slate-900 p-6 flex flex-col justify-between shadow-[4px_4px_0px_0px_#0f172a]"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-xs font-extrabold tracking-widest bg-slate-900 text-white px-2.5 py-1">
-                      {item.step}
-                    </span>
-                    <IconComponent className="w-6 h-6 text-emerald-700" aria-hidden="true" />
-                  </div>
-                  <h3 className="text-lg font-extrabold text-slate-900 mb-2">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-slate-700 leading-relaxed">
-                    {item.description}
-                  </p>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white border-2 border-slate-900 p-5">
-          <div className="border-b sm:border-b-0 sm:border-r border-slate-200 pb-3 sm:pb-0 sm:pr-4">
-            <p className="text-xs font-bold uppercase text-slate-600">Technical Report SLA</p>
-            <p className="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">
-              Within 48 Hours
-            </p>
-            <p className="text-xs text-slate-600 mt-1">
-              Delivered via email before any site visit
-            </p>
-          </div>
-          <div className="border-b sm:border-b-0 sm:border-r border-slate-200 pb-3 sm:pb-0 sm:px-4">
-            <p className="text-xs font-bold uppercase text-slate-600">Quote Price Lock</p>
-            <p className="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">
-              90 Calendar Days
-            </p>
-            <p className="text-xs text-slate-600 mt-1">
-              Includes scaffolding &amp; consumer board check
-            </p>
-          </div>
-          <div className="sm:pl-4">
-            <p className="text-xs font-bold uppercase text-slate-600">
-              Verified Regional Track Record
-            </p>
-            <p className="text-sm font-bold text-slate-900 mt-1">
-              [PLACEHOLDER: Verifizierte Anzahl installierter Anlagen &amp; Google-Bewertungs-Score vor Launch ergänzen]
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-</file>
-
 <file path="src/components/ThankYouView.tsx">
 import { CheckCircle2, Calendar, FileText, PhoneCall } from 'lucide-react';
 import { COMPANY_INFO } from '../config/offerVariants';
@@ -2384,120 +2265,6 @@ export default function App() {
 }
 </file>
 
-<file path="src/index.css">
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-}
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
-}
-</file>
-
 <file path="src/main.tsx">
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -2766,14 +2533,138 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 }
 </file>
 
+<file path="src/components/ProofMatrix.tsx">
+import { Compass, FileCheck, Wrench, type LucideIcon } from 'lucide-react';
+
+interface ProcessStep {
+  step: string;
+  title: string;
+  icon: LucideIcon;
+  description: string;
+}
+
+const STEPS: readonly ProcessStep[] = [
+  {
+    step: 'PHASE 01',
+    title: '45-Second Eircode & Property Check',
+    icon: Compass,
+    description:
+      'Select your home type and target upgrade below. Our Dublin desk runs a 3D LiDAR satellite check on your roof pitch, orientation, and chimney shading.'
+  },
+  {
+    step: 'PHASE 02',
+    title: 'SEAI Grant & ESB Networks Verification',
+    icon: FileCheck,
+    description:
+      'We verify your pre-2011 build status and MPRN eligibility so SEAI grants are factored into your written fixed-price proposal from day one.'
+  },
+  {
+    step: 'PHASE 03',
+    title: '1–2 Day Clean Installation & BER Sign-Off',
+    icon: Wrench,
+    description:
+      'Our in-house Safe Electric and roofing teams complete installation, bird-proofing, and ESB NC6 notification—with zero subcontractor markups.'
+  }
+];
+
+export default function ProofMatrix() {
+  return (
+    <section
+      aria-labelledby="process-heading"
+      className="py-12 sm:py-16 bg-slate-50 border-b-2 border-slate-200"
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
+              HOW IT WORKS · ZERO-SURPRISE ENGINEERING
+            </p>
+            <h2
+              id="process-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900"
+            >
+              From Eircode Check to Fixed-Price Installation in 3 Clear Steps
+            </h2>
+          </div>
+          <p className="text-sm text-slate-700 font-medium max-w-md">
+            Built for Irish weather and grid rules: no generic calculators, no high-pressure kitchen-table sales pitches.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {STEPS.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <article
+                key={item.step}
+                className="bg-white border-2 border-slate-900 p-6 flex flex-col justify-between shadow-[4px_4px_0px_0px_#0f172a]"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-xs font-extrabold tracking-widest bg-slate-900 text-white px-2.5 py-1">
+                      {item.step}
+                    </span>
+                    <IconComponent className="w-6 h-6 text-emerald-700" aria-hidden="true" />
+                  </div>
+                  <h3 className="text-lg font-extrabold text-slate-900 mb-2">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-slate-700 leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white border-2 border-slate-900 p-5">
+          <div className="border-b sm:border-b-0 sm:border-r border-slate-200 pb-3 sm:pb-0 sm:pr-4">
+            <p className="text-xs font-bold uppercase text-slate-600">Technical Report SLA</p>
+            <p className="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">
+              Within 48 Hours
+            </p>
+            <p className="text-xs text-slate-600 mt-1">
+              Delivered via email before any site visit
+            </p>
+          </div>
+          <div className="border-b sm:border-b-0 sm:border-r border-slate-200 pb-3 sm:pb-0 sm:px-4">
+            <p className="text-xs font-bold uppercase text-slate-600">Quote Price Lock</p>
+            <p className="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">
+              90 Calendar Days
+            </p>
+            <p className="text-xs text-slate-600 mt-1">
+              Includes scaffolding &amp; consumer board check
+            </p>
+          </div>
+          <div className="sm:pl-4">
+            <p className="text-xs font-bold uppercase text-slate-600">
+              Verified Regional Track Record
+            </p>
+            <p className="text-sm font-bold text-slate-900 mt-1">
+              [PLACEHOLDER: Verifizierte Anzahl installierter Anlagen &amp; Google-Bewertungs-Score vor Launch ergänzen]
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="src/index.css">
+@import "tailwindcss";
+</file>
+
 <file path="vite.config.ts">
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [
+    tailwindcss(),
     react(),
     babel({ presets: [reactCompilerPreset()] })
   ],
