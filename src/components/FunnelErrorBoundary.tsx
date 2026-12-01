@@ -1,8 +1,8 @@
-// src/components/FunnelErrorBoundary.tsx
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { COMPANY_INFO } from '../config/offerVariants';
+import type { PresetConfig } from '../config/offerVariants';
 
 interface FunnelErrorBoundaryProps {
+  preset: PresetConfig;
   children: ReactNode;
 }
 
@@ -38,19 +38,19 @@ export default class FunnelErrorBoundary extends Component<
 
   override render(): ReactNode {
     if (this.state.hasError) {
+      const { preset } = this.props;
       return (
         <div role="alert" className="max-w-3xl mx-auto my-10 p-6 bg-white border-2 border-slate-900">
           <h2 className="text-xl font-extrabold text-slate-900 mb-2">
-            Interactive Form Temporarily Unavailable
+            {preset.funnel.boundaryTitle}
           </h2>
-          <p className="text-sm text-slate-700 mb-4">
-            Our online eligibility tool encountered a display error. You can still claim your free 48-hour SEAI &amp; LiDAR roof assessment immediately by calling our Dublin engineering desk:
-          </p>
+          <p className="text-sm text-slate-700 mb-4">{preset.funnel.boundaryBody}</p>
           <a
-            href={COMPANY_INFO.phoneHref}
-            className="inline-flex items-center justify-center min-h-[52px] px-6 bg-orange-700 text-white font-extrabold border-2 border-slate-900"
+            href={preset.company.phoneHref}
+            style={{ backgroundColor: 'var(--theme-accent)' }}
+            className="inline-flex items-center justify-center min-h-[52px] px-6 text-white font-extrabold border-2 border-slate-900"
           >
-            Call Now: {COMPANY_INFO.phoneDisplay}
+            {preset.funnel.boundaryCta} {preset.company.phoneDisplay}
           </a>
         </div>
       );

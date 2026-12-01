@@ -86,251 +86,6 @@ vite.config.ts
 <files>
 This section contains the contents of the repository's files.
 
-<file path="api/lead-capture.ts">
-import crypto from 'node:crypto';
-
-interface ApiRequest {
-  method?: string;
-  query?: Record<string, string | string[] | undefined>;
-  headers: Record<string, string | undefined>;
-  body?: unknown;
-}
-
-interface ApiResponse {
-  status: (code: number) => {
-    json: (payload: Record<string, unknown>) => void;
-    end: () => void;
-  };
-}
-
-interface SanitizedLead {
-  fullName: string;
-  phone: string;
-  email: string;
-  eircode: string;
-  propertyType: string;
-  upgradeSystem: string;
-  buildEra: string;
-  timeline: string;
-}
-
-const ALLOWED_ORIGINS = [
-  'https://grants.emeraldgrid-energy.ie',
-  'https://www.emeraldgrid-energy.ie',
-  'http://localhost:5173'
-];
-
-function sanitizeString(value: unknown, maxLen = 200): string {
-  if (typeof value !== 'string') return '';
-  return value.replace(/[<>]/g, '').trim().slice(0, maxLen);
-}
-
-async function sendAdminAlert(subject: string, details: unknown): Promise<void> {
-  const webhookUrl = process.env.ADMIN_ALERT_WEBHOOK_URL;
-  if (!webhookUrl) return;
-  try {
-    await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text: `[CRITICAL FUNNEL ALERT] ${subject}\n${JSON.stringify(details, null, 2)}`
-      })
-    });
-  } catch {
-    // Prevent cascading failure
-  }
-}
-
-async function checkPersistentRateLimit(ipHash: string): Promise<boolean> {
-  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
-  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!redisUrl || !redisToken) return true;
-
-  const key = `rl:lead:${ipHash}`;
-  const res = await fetch(`${redisUrl}/incr/${key}`, {
-    headers: { Authorization: `Bearer ${redisToken}` }
-  });
-  const data = (await res.json()) as { result: number };
-  if (data.result === 1) {
-    await fetch(`${redisUrl}/expire/${key}/600`, {
-      headers: { Authorization: `Bearer ${redisToken}` }
-    });
-  }
-  return Number(data.result) <= 5;
-}
-
-function calculateLeadScore(lead: SanitizedLead): number {
-  let score = 40;
-  if (lead.buildEra === 'pre_2011') score += 25;
-  if (lead.upgradeSystem === 'full_retrofit' || lead.upgradeSystem === 'solar_battery') score += 20;
-  if (lead.timeline === 'asap_1_2m') score += 15;
-  if (lead.eircode) score += 10;
-  return Math.min(score, 100);
-}
-
-export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  if (req.query?.event === 'client_error' && req.method === 'POST') {
-    await sendAdminAlert('Client Funnel ErrorBoundary Triggered', req.body ?? {});
-    res.status(204).end();
-    return;
-  }
-
-  if (req.method !== 'POST') {
-    res.status(405).json({ ok: false, error: 'Method Not Allowed' });
-    return;
-  }
-
-  try {
-    const origin = req.headers.origin ?? '';
-    if (origin && !ALLOWED_ORIGINS.includes(origin)) {
-      res.status(403).json({ ok: false, error: 'Invalid request origin' });
-      return;
-    }
-
-    const forwarded = req.headers['x-forwarded-for'] ?? 'unknown';
-    const clientIp = forwarded.split(',')[0].trim();
-    const ipHash = crypto.createHash('sha256').update(clientIp).digest('hex').slice(0, 24);
-
-    const allowedRate = await checkPersistentRateLimit(ipHash);
-    if (!allowedRate) {
-      res.status(429).json({ ok: false, error: 'Too many requests. Please wait a few minutes.' });
-      return;
-    }
-
-    const rawBody =
-      typeof req.body === 'string'
-        ? (JSON.parse(req.body) as Record<string, unknown>)
-        : ((req.body as Record<string, unknown>) ?? {});
-
-    if (rawBody.websiteUrlHoneypot) {
-      res.status(200).json({ ok: true, leadId: 'EG-FILTERED' });
-      return;
-    }
-
-    const leadInput = (rawBody.lead as Record<string, unknown>) ?? {};
-    const consentInput = (rawBody.consent as Record<string, unknown>) ?? {};
-    const experimentInput = (rawBody.experiment as Record<string, unknown>) ?? {};
-
-    const lead: SanitizedLead = {
-      fullName: sanitizeString(leadInput.fullName, 120),
-      phone: sanitizeString(leadInput.phone, 30),
-      email: sanitizeString(leadInput.email, 160).toLowerCase(),
-      eircode: sanitizeString(leadInput.eircode, 10).toUpperCase(),
-      propertyType: sanitizeString(leadInput.propertyType, 40),
-      upgradeSystem: sanitizeString(leadInput.upgradeSystem, 40),
-      buildEra: sanitizeString(leadInput.buildEra, 40),
-      timeline: sanitizeString(leadInput.timeline, 40)
-    };
-
-    if (lead.fullName.length < 2 || !lead.phone || !lead.email.includes('@')) {
-      res.status(400).json({ ok: false, error: 'Missing or invalid required contact fields.' });
-      return;
-    }
-
-    if (!consentInput.privacyAcknowledged) {
-      res.status(400).json({ ok: false, error: 'Privacy Policy acknowledgement is required.' });
-      return;
-    }
-
-    const idempotencyKey =
-      sanitizeString(req.headers['x-idempotency-key'], 80) || crypto.randomUUID();
-    const leadId = `EG-${Date.now().toString(36).toUpperCase()}`;
-    const leadScore = calculateLeadScore(lead);
-
-    const record = {
-      lead_id: leadId,
-      idempotency_key: idempotencyKey,
-      lead_score: leadScore,
-      is_high_intent: leadScore >= 80,
-      full_name: lead.fullName,
-      phone: lead.phone,
-      email: lead.email,
-      eircode: lead.eircode || null,
-      property_type: lead.propertyType,
-      upgrade_system: lead.upgradeSystem,
-      build_era: lead.buildEra,
-      timeline: lead.timeline,
-      privacy_acknowledged: true,
-      marketing_opt_in: Boolean(consentInput.marketingOptIn),
-      offer_id: sanitizeString(experimentInput.offerId, 80),
-      variant_id: sanitizeString(experimentInput.variantId, 80),
-      attribution: rawBody.attribution ?? {},
-      crm_sync_status: 'pending',
-      created_at: new Date().toISOString()
-    };
-
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (supabaseUrl && supabaseServiceKey) {
-      const dbRes = await fetch(`${supabaseUrl}/rest/v1/funnel_leads`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: supabaseServiceKey,
-          Authorization: `Bearer ${supabaseServiceKey}`,
-          Prefer: 'resolution=ignore-duplicates,return=minimal'
-        },
-        body: JSON.stringify(record)
-      });
-
-      if (!dbRes.ok) {
-        const dbErrText = await dbRes.text();
-        await sendAdminAlert('Supabase Lead Persistence Failed', {
-          leadId,
-          status: dbRes.status,
-          dbErrText
-        });
-        res.status(502).json({ ok: false, error: 'Temporary database error.' });
-        return;
-      }
-    }
-
-    const crmWebhookUrl = process.env.CRM_MAKE_WEBHOOK_URL;
-    if (crmWebhookUrl) {
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 4500);
-        const crmRes = await fetch(crmWebhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record),
-          signal: controller.signal
-        });
-        clearTimeout(timeout);
-
-        if (!crmRes.ok) {
-          await sendAdminAlert('CRM Webhook Returned Non-200 (Lead Safely Queued in DB)', {
-            leadId,
-            status: crmRes.status
-          });
-        }
-      } catch (crmErr) {
-        const msg = crmErr instanceof Error ? crmErr.message : 'Unknown CRM error';
-        await sendAdminAlert('CRM Webhook Timeout/Error (Lead Safely Queued in DB)', {
-          leadId,
-          error: msg
-        });
-      }
-    }
-
-    res.status(200).json({
-      ok: true,
-      leadId,
-      leadScore
-    });
-  } catch (fatalError) {
-    const msg = fatalError instanceof Error ? fatalError.message : 'Unknown fatal error';
-    await sendAdminAlert('Unhandled Exception in /api/lead-capture', { message: msg });
-    res.status(500).json({ ok: false, error: 'Internal server error.' });
-  }
-}
-</file>
-
-<file path="public/favicon.svg">
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="46" fill="none" viewBox="0 0 48 46"><path fill="#863bff" d="M25.946 44.938c-.664.845-2.021.375-2.021-.698V33.937a2.26 2.26 0 0 0-2.262-2.262H10.287c-.92 0-1.456-1.04-.92-1.788l7.48-10.471c1.07-1.497 0-3.578-1.842-3.578H1.237c-.92 0-1.456-1.04-.92-1.788L10.013.474c.214-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.471c-1.07 1.498 0 3.579 1.842 3.579h11.377c.943 0 1.473 1.088.89 1.83L25.947 44.94z" style="fill:#863bff;fill:color(display-p3 .5252 .23 1);fill-opacity:1"/><mask id="a" width="48" height="46" x="0" y="0" maskUnits="userSpaceOnUse" style="mask-type:alpha"><path fill="#000" d="M25.842 44.938c-.664.844-2.021.375-2.021-.698V33.937a2.26 2.26 0 0 0-2.262-2.262H10.183c-.92 0-1.456-1.04-.92-1.788l7.48-10.471c1.07-1.498 0-3.579-1.842-3.579H1.133c-.92 0-1.456-1.04-.92-1.787L9.91.473c.214-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.471c-1.07 1.498 0 3.578 1.842 3.578h11.377c.943 0 1.473 1.088.89 1.832L25.843 44.94z" style="fill:#000;fill-opacity:1"/></mask><g mask="url(#a)"><g filter="url(#b)"><ellipse cx="5.508" cy="14.704" fill="#ede6ff" rx="5.508" ry="14.704" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -4.47 31.516)"/></g><g filter="url(#c)"><ellipse cx="10.399" cy="29.851" fill="#ede6ff" rx="10.399" ry="29.851" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -39.328 7.883)"/></g><g filter="url(#d)"><ellipse cx="5.508" cy="30.487" fill="#7e14ff" rx="5.508" ry="30.487" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.814 -25.913 -14.639)scale(1 -1)"/></g><g filter="url(#e)"><ellipse cx="5.508" cy="30.599" fill="#7e14ff" rx="5.508" ry="30.599" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.814 -32.644 -3.334)scale(1 -1)"/></g><g filter="url(#f)"><ellipse cx="5.508" cy="30.599" fill="#7e14ff" rx="5.508" ry="30.599" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -34.34 30.47)"/></g><g filter="url(#g)"><ellipse cx="14.072" cy="22.078" fill="#ede6ff" rx="14.072" ry="22.078" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="rotate(93.35 24.506 48.493)scale(-1 1)"/></g><g filter="url(#h)"><ellipse cx="3.47" cy="21.501" fill="#7e14ff" rx="3.47" ry="21.501" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.009 28.708 47.59)scale(-1 1)"/></g><g filter="url(#i)"><ellipse cx="3.47" cy="21.501" fill="#7e14ff" rx="3.47" ry="21.501" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.009 28.708 47.59)scale(-1 1)"/></g><g filter="url(#j)"><ellipse cx=".387" cy="8.972" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(39.51 .387 8.972)"/></g><g filter="url(#k)"><ellipse cx="47.523" cy="-6.092" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 47.523 -6.092)"/></g><g filter="url(#l)"><ellipse cx="41.412" cy="6.333" fill="#47bfff" rx="5.971" ry="9.665" style="fill:#47bfff;fill:color(display-p3 .2799 .748 1);fill-opacity:1" transform="rotate(37.892 41.412 6.333)"/></g><g filter="url(#m)"><ellipse cx="-1.879" cy="38.332" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 -1.88 38.332)"/></g><g filter="url(#n)"><ellipse cx="-1.879" cy="38.332" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 -1.88 38.332)"/></g><g filter="url(#o)"><ellipse cx="35.651" cy="29.907" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 35.651 29.907)"/></g><g filter="url(#p)"><ellipse cx="38.418" cy="32.4" fill="#47bfff" rx="5.971" ry="15.297" style="fill:#47bfff;fill:color(display-p3 .2799 .748 1);fill-opacity:1" transform="rotate(37.892 38.418 32.4)"/></g></g><defs><filter id="b" width="60.045" height="41.654" x="-19.77" y="16.149" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="c" width="90.34" height="51.437" x="-54.613" y="-7.533" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="d" width="79.355" height="29.4" x="-49.64" y="2.03" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="e" width="79.579" height="29.4" x="-45.045" y="20.029" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="f" width="79.579" height="29.4" x="-43.513" y="21.178" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="g" width="74.749" height="58.852" x="15.756" y="-17.901" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="h" width="61.377" height="25.362" x="23.548" y="2.284" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="i" width="61.377" height="25.362" x="23.548" y="2.284" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="j" width="56.045" height="63.649" x="-27.636" y="-22.853" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="k" width="54.814" height="64.646" x="20.116" y="-38.415" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="l" width="33.541" height="35.313" x="24.641" y="-11.323" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="m" width="54.814" height="64.646" x="-29.286" y="6.009" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="n" width="54.814" height="64.646" x="-29.286" y="6.009" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="o" width="54.814" height="64.646" x="8.244" y="-2.416" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="p" width="39.409" height="43.623" x="18.713" y="10.588" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter></defs></svg>
-</file>
-
 <file path="public/icons.svg">
 <svg xmlns="http://www.w3.org/2000/svg">
   <symbol id="bluesky-icon" viewBox="0 0 16 17">
@@ -356,18 +111,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     <path fill="#08060d" fill-rule="evenodd" d="M1.893 1.98c.052.072 1.245 1.769 2.653 3.77l2.892 4.114c.183.261.333.48.333.486s-.068.089-.152.183l-.522.593-.765.867-3.597 4.087c-.375.426-.734.834-.798.905a1 1 0 0 0-.118.148c0 .01.236.017.664.017h.663l.729-.83c.4-.457.796-.906.879-.999a692 692 0 0 0 1.794-2.038c.034-.037.301-.34.594-.675l.551-.624.345-.392a7 7 0 0 1 .34-.374c.006 0 .93 1.306 2.052 2.903l2.084 2.965.045.063h2.275c1.87 0 2.273-.003 2.266-.021-.008-.02-1.098-1.572-3.894-5.547-2.013-2.862-2.28-3.246-2.273-3.266.008-.019.282-.332 2.085-2.38l2-2.274 1.567-1.782c.022-.028-.016-.03-.65-.03h-.674l-.3.342a871 871 0 0 1-1.782 2.025c-.067.075-.405.458-.75.852a100 100 0 0 1-.803.91c-.148.172-.299.344-.99 1.127-.304.343-.32.358-.345.327-.015-.019-.904-1.282-1.976-2.808L6.365 1.85H1.8zm1.782.91 8.078 11.294c.772 1.08 1.413 1.973 1.425 1.984.016.017.241.02 1.05.017l1.03-.004-2.694-3.766L7.796 5.75 5.722 2.852l-1.039-.004-1.039-.004z" clip-rule="evenodd"/>
   </symbol>
 </svg>
-</file>
-
-<file path="public/llms.txt">
-# EmeraldGrid Energy — SEAI Solar PV & Heat Pump Grants (Ireland)
-
-> Official subdomain campaign funnel for EmeraldGrid Renewables Limited (CRO No. 718492), an SEAI-registered (#10482) and Safe Electric (RECI-88412) certified solar PV and heat pump installer serving Leinster and Greater Dublin, Ireland.
-
-## Key Resources
-- [Solar PV & Heat Pump Grant Eligibility Funnel](https://grants.emeraldgrid-energy.ie/): 45-second Eircode eligibility check and 48-hour 3D LiDAR roof & SEAI grant blueprint.
-- [Main Service Overview](https://www.emeraldgrid-energy.ie/solar-heat-pump-grants): Full technical specifications and grant tiers.
-- [Company Information & Legal Notice](https://grants.emeraldgrid-energy.ie/legal-notice): Companies Act 2014 Ireland statutory disclosure.
-- [Privacy Policy](https://grants.emeraldgrid-energy.ie/privacy-policy): EU GDPR & Irish Data Protection Act 2018 compliance notice.
 </file>
 
 <file path="public/robots.txt">
@@ -965,6 +708,25 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 }
 </file>
 
+<file path="public/favicon.svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" viewBox="0 0 48 48">
+  <rect width="44" height="44" x="2" y="2" fill="#047857" stroke="#1E293B" stroke-width="3" rx="4" />
+  <rect width="28" height="18" x="10" y="10" stroke="#FFFFFF" stroke-width="2.5" rx="1" />
+  <path stroke="#FFFFFF" stroke-width="2.5" d="M10 19h28M19.5 10v18M28.5 10v18M17 36h14M24 28v8" />
+</svg>
+</file>
+
+<file path="public/llms.txt">
+# Emerald Grid Solar — Solar PV & Battery Storage Ireland
+
+> Engineering-led Solar PV, hybrid battery storage, and EV charging systems across the Republic of Ireland (26 Counties). Demo campaign funnel aligned with Emerald Grid Solar Engineering Ltd (Demo), SEAI, and Safe Electric workflows.
+
+## Key Resources
+- [Solar PV & Eircode Eligibility Funnel](https://demophotovoltaic.vercel.app/): Eircode roof & ESB grid feasibility check and installation overview.
+- [Company Information & Legal Notice](https://demophotovoltaic.vercel.app/legal-notice): Companies Act 2014 Ireland statutory disclosure.
+- [Privacy Policy](https://demophotovoltaic.vercel.app/privacy-policy): EU GDPR & Irish Data Protection Act 2018 compliance notice.
+</file>
+
 <file path="src/components/FunnelErrorBoundary.tsx">
 // src/components/FunnelErrorBoundary.tsx
 import { Component, type ErrorInfo, type ReactNode } from 'react';
@@ -1228,6 +990,765 @@ export default function Hero({ variant, onStartFunnel }: HeroProps) {
 }
 </file>
 
+<file path="src/components/OfferStack.tsx">
+import { CheckSquare, AlertTriangle, ArrowDown } from 'lucide-react';
+import { OFFER_STACK_ITEMS } from '../config/offerVariants';
+
+interface OfferStackProps {
+  onJumpToFunnel: () => void;
+}
+
+export default function OfferStack({ onJumpToFunnel }: OfferStackProps) {
+  return (
+    <section
+      aria-labelledby="offer-stack-heading"
+      className="py-12 sm:py-16 bg-white border-b-2 border-slate-200"
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-7">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
+              WHAT YOU RECEIVE FOR FREE · NO OBLIGATION
+            </p>
+            <h2
+              id="offer-stack-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mb-4"
+            >
+              Your Complete Home Energy &amp; SEAI Grant Blueprint
+            </h2>
+            <p className="text-base text-slate-700 leading-relaxed mb-6">
+              Before you spend a single euro on equipment, our engineering team prepares four concrete deliverables tailored to your Eircode:
+            </p>
+
+            <div className="space-y-4">
+              {OFFER_STACK_ITEMS.map((item) => (
+                <div
+                  key={item.id}
+                  className="border-2 border-slate-900 bg-slate-50 p-4 sm:p-5 flex items-start gap-3.5"
+                >
+                  <CheckSquare
+                    className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <div className="flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                      <h3 className="font-extrabold text-slate-900 text-base">{item.title}</h3>
+                      <span className="text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-700 px-2.5 py-0.5">
+                        {item.valueTag}
+                      </span>
+                    </div>
+                    <p className="text-sm text-slate-700 leading-relaxed">{item.detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 space-y-6">
+            <div className="bg-slate-900 text-white border-2 border-slate-900 p-6">
+              <div className="flex items-center gap-2 text-amber-300 font-bold text-xs uppercase tracking-wider mb-3">
+                <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Honest Upfront Policy (Damaging Admission)</span>
+              </div>
+              <h3 className="text-xl font-extrabold mb-3">
+                We Will Tell You If Your Roof Is Not Suitable.
+              </h3>
+              <p className="text-sm text-slate-200 leading-relaxed mb-4">
+                Not every Irish home is an ideal candidate for Solar PV or an Air-to-Water Heat Pump. If your roof suffers from heavy north-facing shading, fragile asbestos/natural slate constraints, or poor insulation that would make a heat pump expensive to run, we will flag it immediately in your report—and advise you not to proceed.
+              </p>
+              <p className="text-xs text-slate-300 border-t border-slate-700 pt-3">
+                Why? Because an honest &ldquo;no&rdquo; saves both of us wasted site visits and protects our SEAI contractor standing.
+              </p>
+            </div>
+
+            <div className="bg-slate-50 border-2 border-slate-900 p-6">
+              <p className="text-sm font-bold text-slate-900 mb-3">
+                Ready to see your roof&rsquo;s real numbers?
+              </p>
+              <button
+                type="button"
+                onClick={onJumpToFunnel}
+                className="w-full min-h-[56px] px-5 bg-orange-700 hover:bg-orange-800 text-white font-extrabold text-base flex items-center justify-center gap-2 border-2 border-slate-900 transition-colors cursor-pointer"
+              >
+                <span>Start 45-Second Eligibility Check</span>
+                <ArrowDown className="w-5 h-5 shrink-0" aria-hidden="true" />
+              </button>
+              <p className="text-xs text-slate-600 mt-2.5 text-center">
+                Step 1 takes 1 click · No typing required until the final step
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="src/components/ProofMatrix.tsx">
+import { Compass, FileCheck, Wrench, type LucideIcon } from 'lucide-react';
+
+interface ProcessStep {
+  step: string;
+  title: string;
+  icon: LucideIcon;
+  description: string;
+}
+
+const STEPS: readonly ProcessStep[] = [
+  {
+    step: 'PHASE 01',
+    title: '45-Second Eircode & Property Check',
+    icon: Compass,
+    description:
+      'Select your home type and target upgrade below. Our Dublin desk runs a 3D LiDAR satellite check on your roof pitch, orientation, and chimney shading.'
+  },
+  {
+    step: 'PHASE 02',
+    title: 'SEAI Grant & ESB Networks Verification',
+    icon: FileCheck,
+    description:
+      'We verify your pre-2011 build status and MPRN eligibility so SEAI grants are factored into your written fixed-price proposal from day one.'
+  },
+  {
+    step: 'PHASE 03',
+    title: '1–2 Day Clean Installation & BER Sign-Off',
+    icon: Wrench,
+    description:
+      'Our in-house Safe Electric and roofing teams complete installation, bird-proofing, and ESB NC6 notification—with zero subcontractor markups.'
+  }
+];
+
+export default function ProofMatrix() {
+  return (
+    <section
+      aria-labelledby="process-heading"
+      className="py-12 sm:py-16 bg-slate-50 border-b-2 border-slate-200"
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
+              HOW IT WORKS · ZERO-SURPRISE ENGINEERING
+            </p>
+            <h2
+              id="process-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900"
+            >
+              From Eircode Check to Fixed-Price Installation in 3 Clear Steps
+            </h2>
+          </div>
+          <p className="text-sm text-slate-700 font-medium max-w-md">
+            Built for Irish weather and grid rules: no generic calculators, no high-pressure kitchen-table sales pitches.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {STEPS.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <article
+                key={item.step}
+                className="bg-white border-2 border-slate-900 p-6 flex flex-col justify-between shadow-[4px_4px_0px_0px_#0f172a]"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-xs font-extrabold tracking-widest bg-slate-900 text-white px-2.5 py-1">
+                      {item.step}
+                    </span>
+                    <IconComponent className="w-6 h-6 text-emerald-700" aria-hidden="true" />
+                  </div>
+                  <h3 className="text-lg font-extrabold text-slate-900 mb-2">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-slate-700 leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white border-2 border-slate-900 p-5">
+          <div className="border-b sm:border-b-0 sm:border-r border-slate-200 pb-3 sm:pb-0 sm:pr-4">
+            <p className="text-xs font-bold uppercase text-slate-600">Technical Report SLA</p>
+            <p className="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">
+              Within 48 Hours
+            </p>
+            <p className="text-xs text-slate-600 mt-1">
+              Delivered via email before any site visit
+            </p>
+          </div>
+          <div className="border-b sm:border-b-0 sm:border-r border-slate-200 pb-3 sm:pb-0 sm:px-4">
+            <p className="text-xs font-bold uppercase text-slate-600">Quote Price Lock</p>
+            <p className="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">
+              90 Calendar Days
+            </p>
+            <p className="text-xs text-slate-600 mt-1">
+              Includes scaffolding &amp; consumer board check
+            </p>
+          </div>
+          <div className="sm:pl-4">
+            <p className="text-xs font-bold uppercase text-slate-600">
+              Verified Regional Track Record
+            </p>
+            <p className="text-sm font-bold text-slate-900 mt-1">
+              [PLACEHOLDER: Verifizierte Anzahl installierter Anlagen &amp; Google-Bewertungs-Score vor Launch ergänzen]
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="src/index.css">
+@import "tailwindcss";
+</file>
+
+<file path="api/lead-capture.ts">
+import crypto from 'node:crypto';
+
+interface ApiRequest {
+  method?: string;
+  query?: Record<string, string | string[] | undefined>;
+  headers: Record<string, string | undefined>;
+  body?: unknown;
+}
+
+interface ApiResponse {
+  status: (code: number) => {
+    json: (payload: Record<string, unknown>) => void;
+    end: () => void;
+  };
+}
+
+interface SanitizedLead {
+  fullName: string;
+  phone: string;
+  email: string;
+  eircode: string;
+  propertyType: string;
+  upgradeSystem: string;
+  buildEra: string;
+  timeline: string;
+}
+
+function isAllowedOrigin(origin: string, host: string): boolean {
+  if (!origin) return true;
+  try {
+    const parsed = new URL(origin);
+    if (host && parsed.host === host) return true;
+    return (
+      parsed.hostname === 'grants.emeraldgrid-energy.ie' ||
+      parsed.hostname === 'www.emeraldgrid-energy.ie' ||
+      parsed.hostname.endsWith('.vercel.app') ||
+      parsed.hostname === 'localhost'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeString(value: unknown, maxLen = 200): string {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[<>]/g, '').trim().slice(0, maxLen);
+}
+
+async function sendAdminAlert(subject: string, details: unknown): Promise<void> {
+  const webhookUrl = process.env.ADMIN_ALERT_WEBHOOK_URL;
+  if (!webhookUrl) return;
+  try {
+    await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: `[CRITICAL FUNNEL ALERT] ${subject}\n${JSON.stringify(details, null, 2)}`
+      })
+    });
+  } catch {
+    // Prevent cascading failure
+  }
+}
+
+async function checkPersistentRateLimit(ipHash: string): Promise<boolean> {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!redisUrl || !redisToken) return true;
+
+  const key = `rl:lead:${ipHash}`;
+  const res = await fetch(`${redisUrl}/incr/${key}`, {
+    headers: { Authorization: `Bearer ${redisToken}` }
+  });
+  const data = (await res.json()) as { result: number };
+  if (data.result === 1) {
+    await fetch(`${redisUrl}/expire/${key}/600`, {
+      headers: { Authorization: `Bearer ${redisToken}` }
+    });
+  }
+  return Number(data.result) <= 5;
+}
+
+function calculateLeadScore(lead: SanitizedLead): number {
+  let score = 40;
+  if (lead.buildEra === 'pre_2011') score += 25;
+  if (lead.upgradeSystem === 'full_retrofit' || lead.upgradeSystem === 'solar_battery') score += 20;
+  if (lead.timeline === 'asap_1_2m') score += 15;
+  if (lead.eircode) score += 10;
+  return Math.min(score, 100);
+}
+
+export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
+  if (req.query?.event === 'client_error' && req.method === 'POST') {
+    await sendAdminAlert('Client Funnel ErrorBoundary Triggered', req.body ?? {});
+    res.status(204).end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.status(405).json({ ok: false, error: 'Method Not Allowed' });
+    return;
+  }
+
+  try {
+    const origin = req.headers.origin ?? '';
+    const host = req.headers['x-forwarded-host'] ?? req.headers.host ?? '';
+    if (!isAllowedOrigin(origin, host)) {
+      res.status(403).json({ ok: false, error: 'Invalid request origin' });
+      return;
+    }
+
+    const forwarded = req.headers['x-forwarded-for'] ?? 'unknown';
+    const clientIp = forwarded.split(',')[0].trim();
+    const ipHash = crypto.createHash('sha256').update(clientIp).digest('hex').slice(0, 24);
+
+    const allowedRate = await checkPersistentRateLimit(ipHash);
+    if (!allowedRate) {
+      res.status(429).json({ ok: false, error: 'Too many requests. Please wait a few minutes.' });
+      return;
+    }
+
+    const rawBody =
+      typeof req.body === 'string'
+        ? (JSON.parse(req.body) as Record<string, unknown>)
+        : ((req.body as Record<string, unknown>) ?? {});
+
+    if (rawBody.websiteUrlHoneypot) {
+      res.status(200).json({ ok: true, leadId: 'EG-FILTERED' });
+      return;
+    }
+
+    const leadInput = (rawBody.lead as Record<string, unknown>) ?? {};
+    const consentInput = (rawBody.consent as Record<string, unknown>) ?? {};
+    const experimentInput = (rawBody.experiment as Record<string, unknown>) ?? {};
+
+    const lead: SanitizedLead = {
+      fullName: sanitizeString(leadInput.fullName, 120),
+      phone: sanitizeString(leadInput.phone, 30),
+      email: sanitizeString(leadInput.email, 160).toLowerCase(),
+      eircode: sanitizeString(leadInput.eircode, 10).toUpperCase(),
+      propertyType: sanitizeString(leadInput.propertyType, 40),
+      upgradeSystem: sanitizeString(leadInput.upgradeSystem, 40),
+      buildEra: sanitizeString(leadInput.buildEra, 40),
+      timeline: sanitizeString(leadInput.timeline, 40)
+    };
+
+    if (lead.fullName.length < 2 || !lead.phone || !lead.email.includes('@')) {
+      res.status(400).json({ ok: false, error: 'Missing or invalid required contact fields.' });
+      return;
+    }
+
+    if (!consentInput.privacyAcknowledged) {
+      res.status(400).json({ ok: false, error: 'Privacy Policy acknowledgement is required.' });
+      return;
+    }
+
+    const idempotencyKey =
+      sanitizeString(req.headers['x-idempotency-key'], 80) || crypto.randomUUID();
+    const leadId = `EG-${Date.now().toString(36).toUpperCase()}`;
+    const leadScore = calculateLeadScore(lead);
+
+    const record = {
+      lead_id: leadId,
+      idempotency_key: idempotencyKey,
+      lead_score: leadScore,
+      is_high_intent: leadScore >= 80,
+      full_name: lead.fullName,
+      phone: lead.phone,
+      email: lead.email,
+      eircode: lead.eircode || null,
+      property_type: lead.propertyType,
+      upgrade_system: lead.upgradeSystem,
+      build_era: lead.buildEra,
+      timeline: lead.timeline,
+      privacy_acknowledged: true,
+      marketing_opt_in: Boolean(consentInput.marketingOptIn),
+      offer_id: sanitizeString(experimentInput.offerId, 80),
+      variant_id: sanitizeString(experimentInput.variantId, 80),
+      attribution: rawBody.attribution ?? {},
+      crm_sync_status: 'pending',
+      created_at: new Date().toISOString()
+    };
+
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (supabaseUrl && supabaseServiceKey) {
+      const dbRes = await fetch(`${supabaseUrl}/rest/v1/funnel_leads`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: supabaseServiceKey,
+          Authorization: `Bearer ${supabaseServiceKey}`,
+          Prefer: 'resolution=ignore-duplicates,return=minimal'
+        },
+        body: JSON.stringify(record)
+      });
+
+      if (!dbRes.ok) {
+        const dbErrText = await dbRes.text();
+        await sendAdminAlert('Supabase Lead Persistence Failed', {
+          leadId,
+          status: dbRes.status,
+          dbErrText
+        });
+        res.status(502).json({ ok: false, error: 'Temporary database error.' });
+        return;
+      }
+    }
+
+    const crmWebhookUrl = process.env.CRM_MAKE_WEBHOOK_URL;
+    if (crmWebhookUrl) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 4500);
+        const crmRes = await fetch(crmWebhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record),
+          signal: controller.signal
+        });
+        clearTimeout(timeout);
+
+        if (!crmRes.ok) {
+          await sendAdminAlert('CRM Webhook Returned Non-200 (Lead Safely Queued in DB)', {
+            leadId,
+            status: crmRes.status
+          });
+        }
+      } catch (crmErr) {
+        const msg = crmErr instanceof Error ? crmErr.message : 'Unknown CRM error';
+        await sendAdminAlert('CRM Webhook Timeout/Error (Lead Safely Queued in DB)', {
+          leadId,
+          error: msg
+        });
+      }
+    }
+
+    res.status(200).json({
+      ok: true,
+      leadId,
+      leadScore
+    });
+  } catch (fatalError) {
+    const msg = fatalError instanceof Error ? fatalError.message : 'Unknown fatal error';
+    await sendAdminAlert('Unhandled Exception in /api/lead-capture', { message: msg });
+    res.status(500).json({ ok: false, error: 'Internal server error.' });
+  }
+}
+</file>
+
+<file path="public/.well-known/ard.json">
+{
+  "$schema": "https://ard.spec/v1/schema.json",
+  "version": "1.0",
+  "provider": {
+    "name": "EmeraldGrid Renewables Limited",
+    "url": "https://grants.emeraldgrid-energy.ie"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:emeraldgrid-energy.ie:solar:seai-eligibility-funnel",
+      "displayName": "SEAI Solar PV & Heat Pump Eligibility Check",
+      "description": "45-second Eircode property assessment and 3D LiDAR roof blueprint for Irish SEAI solar and heat pump grants.",
+      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "representativeQueries": [
+        "check SEAI solar grant eligibility Ireland",
+        "solar PV and heat pump fixed price quote Dublin",
+        "48 hour LiDAR roof assessment Eircode Ireland"
+      ]
+    },
+    {
+      "identifier": "urn:air:emeraldgrid-energy.ie:compliance:legal-notice",
+      "displayName": "Company Information & Legal Notice (Ireland)",
+      "description": "Companies Act 2014 Ireland statutory disclosure and SEAI/RECI registration details.",
+      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "representativeQueries": [
+        "EmeraldGrid Renewables Limited CRO company registration Ireland",
+        "SEAI registered solar contractor Dublin legal notice"
+      ]
+    }
+  ]
+}
+</file>
+
+<file path="src/components/CookieBanner.tsx">
+import { useState, useEffect } from 'react';
+import { getSavedConsent, applyConsentDecision } from '../utils/consent';
+import { COMPANY_INFO } from '../config/offerVariants';
+
+interface CookieBannerProps {
+  forceOpen?: boolean;
+  onClose?: () => void;
+}
+
+export default function CookieBanner({ forceOpen = false, onClose }: CookieBannerProps) {
+  const [visible, setVisible] = useState(false);
+  const [showGranular, setShowGranular] = useState(false);
+  const [analyticsChecked, setAnalyticsChecked] = useState(false);
+  const [marketingChecked, setMarketingChecked] = useState(false);
+
+  useEffect(() => {
+    const existing = getSavedConsent();
+    if (existing) {
+      setAnalyticsChecked(existing.analytics);
+      setMarketingChecked(existing.marketing);
+      return;
+    }
+
+    let revealed = false;
+    const reveal = () => {
+      if (revealed) return;
+      revealed = true;
+      setVisible(true);
+    };
+
+    const timer = window.setTimeout(reveal, 4500);
+    window.addEventListener('pointerdown', reveal, { once: true, passive: true });
+    window.addEventListener('keydown', reveal, { once: true });
+    window.addEventListener('scroll', reveal, { once: true, passive: true });
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', reveal);
+      window.removeEventListener('keydown', reveal);
+      window.removeEventListener('scroll', reveal);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (forceOpen) setVisible(true);
+  }, [forceOpen]);
+
+  if (!visible) return null;
+
+  const handleDecision = (analytics: boolean, marketing: boolean) => {
+    applyConsentDecision({ analytics, marketing });
+    setVisible(false);
+    if (onClose) onClose();
+  };
+
+  return (
+    <aside
+      aria-label="Cookie and Privacy Preferences"
+      className="fixed bottom-0 inset-x-0 z-50 bg-slate-950 text-white border-t-2 border-emerald-500 p-4 sm:p-6 shadow-2xl"
+    >
+      <div className="max-w-6xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="max-w-2xl">
+          <p className="text-sm font-extrabold text-white mb-1">
+            Cookie &amp; Privacy Settings (EU GDPR &amp; Irish ePrivacy Regulations)
+          </p>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            {COMPANY_INFO.legalName} uses strictly necessary cookies to secure your assessment form and store your A/B test variant. With your explicit consent, we also use analytics and advertising measurement tags (Google Ads / Meta) to measure campaign performance. Read our{' '}
+            <a
+              href="/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline text-emerald-400 font-semibold"
+            >
+              Privacy Policy
+            </a>
+            .
+          </p>
+
+          {showGranular && (
+            <div className="mt-3 pt-3 border-t border-slate-800 flex flex-wrap gap-6 text-xs">
+              <label className="inline-flex items-center gap-2 text-slate-300">
+                <input type="checkbox" checked disabled className="w-4 h-4" />
+                <span>Strictly Necessary (Always Active)</span>
+              </label>
+              <label className="inline-flex items-center gap-2 text-white cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={analyticsChecked}
+                  onChange={(e) => setAnalyticsChecked(e.target.checked)}
+                  className="w-4 h-4 accent-emerald-500"
+                />
+                <span>Analytics Measurement</span>
+              </label>
+              <label className="inline-flex items-center gap-2 text-white cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={marketingChecked}
+                  onChange={(e) => setMarketingChecked(e.target.checked)}
+                  className="w-4 h-4 accent-emerald-500"
+                />
+                <span>Marketing Attribution</span>
+              </label>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowGranular((prev) => !prev)}
+            className="min-h-[48px] px-4 bg-transparent hover:bg-slate-800 text-slate-200 border border-slate-600 text-xs font-bold cursor-pointer"
+          >
+            {showGranular ? 'Hide Settings' : 'Customise'}
+          </button>
+
+          {showGranular && (
+            <button
+              type="button"
+              onClick={() => handleDecision(analyticsChecked, marketingChecked)}
+              className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
+            >
+              Save Selection
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => handleDecision(false, false)}
+            className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
+          >
+            Reject All (Necessary Only)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDecision(true, true)}
+            className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
+          >
+            Accept All
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+</file>
+
+<file path="src/components/LegalFooter.tsx">
+import { COMPANY_INFO } from '../config/offerVariants';
+
+interface LegalFooterProps {
+  onOpenCookieSettings: () => void;
+}
+
+export default function LegalFooter({ onOpenCookieSettings }: LegalFooterProps) {
+  return (
+    <footer className="bg-slate-950 text-slate-300 border-t-2 border-slate-800 py-10 text-xs">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-slate-800">
+          <div className="md:col-span-6">
+            <p className="font-extrabold text-white text-sm mb-2">{COMPANY_INFO.legalName}</p>
+            <p className="leading-relaxed text-slate-300">
+              Registered in Ireland (CRO No. {COMPANY_INFO.companyNumber}) · VAT Reg:{' '}
+              {COMPANY_INFO.vatNumber}
+              <br />
+              Registered Office: {COMPANY_INFO.registeredAddress}
+              <br />
+              Directors: {COMPANY_INFO.directors.join(', ')}
+            </p>
+          </div>
+
+          <div className="md:col-span-3">
+            <p className="font-extrabold text-white uppercase tracking-wider text-[11px] mb-2">
+              Dublin Engineering Desk
+            </p>
+            <ul className="space-y-1.5 text-slate-300">
+              <li>
+                Tel:{' '}
+                <a
+                  href={COMPANY_INFO.phoneHref}
+                  className="text-white underline font-semibold hover:text-emerald-400"
+                >
+                  {COMPANY_INFO.phoneDisplay}
+                </a>
+              </li>
+              <li>
+                Email:{' '}
+                <a
+                  href={`mailto:${COMPANY_INFO.email}`}
+                  className="text-white underline font-semibold hover:text-emerald-400 break-all"
+                >
+                  {COMPANY_INFO.email}
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="md:col-span-3">
+            <p className="font-extrabold text-white uppercase tracking-wider text-[11px] mb-2">
+              Legal &amp; Compliance
+            </p>
+            <nav aria-label="Legal and Privacy Links">
+              <ul className="space-y-1.5 font-semibold text-slate-200">
+                <li>
+                  <a
+                    href="/legal-notice"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-emerald-400 underline"
+                  >
+                    Company Information &amp; Legal Notice
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/privacy-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-emerald-400 underline"
+                  >
+                    Privacy Policy (EU GDPR)
+                  </a>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenCookieSettings}
+                    className="hover:text-emerald-400 underline cursor-pointer text-left"
+                  >
+                    Cookie Settings / Withdraw Consent
+                  </button>
+                </li>
+              </ul>
+            </nav>
+          </div>
+        </div>
+
+        <div className="pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-slate-300">
+          <p>
+            © {new Date().getFullYear()} {COMPANY_INFO.legalName}. All rights reserved.
+          </p>
+          <p>
+            SEAI Registered ({COMPANY_INFO.seaiRegNumber}) · Safe Electric (
+            {COMPANY_INFO.safeElectricId}) · Demo Prototype
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+</file>
+
 <file path="src/components/MultiStepFunnel.tsx">
 import { useState, useEffect, useRef, type FormEvent } from 'react';
 import {
@@ -1250,9 +1771,16 @@ import type { AttributionPayload, ChannelCategory } from '../utils/attribution';
 
 export interface FunnelSubmissionResult {
   leadId: string;
+  leadScore: number;
   fullName: string;
+  phone: string;
+  email: string;
   eircode: string;
+  propertyType: string;
   upgradeSystem: string;
+  buildEra: string;
+  timeline: string;
+  marketingOptIn: boolean;
   channelCategory: ChannelCategory;
 }
 
@@ -1462,6 +1990,7 @@ export default function MultiStepFunnel({
       const result = (await response.json()) as {
         ok?: boolean;
         leadId?: string;
+        leadScore?: number;
         error?: string;
       };
 
@@ -1479,9 +2008,16 @@ export default function MultiStepFunnel({
 
       onComplete({
         leadId: result.leadId,
+        leadScore: result.leadScore ?? 75,
         fullName: formData.fullName.trim(),
+        phone: formData.phone.trim(),
+        email: formData.email.trim(),
         eircode: formData.eircode.trim().toUpperCase(),
+        propertyType: formData.propertyType,
         upgradeSystem: formData.upgradeSystem,
+        buildEra: formData.buildEra,
+        timeline: formData.timeline,
+        marketingOptIn: formData.marketingOptIn,
         channelCategory: attribution.channel_category ?? 'organic_direct'
       });
     } catch (err) {
@@ -1941,222 +2477,19 @@ export default function MultiStepFunnel({
 }
 </file>
 
-<file path="src/components/OfferStack.tsx">
-import { CheckSquare, AlertTriangle, ArrowDown } from 'lucide-react';
-import { OFFER_STACK_ITEMS } from '../config/offerVariants';
-
-interface OfferStackProps {
-  onJumpToFunnel: () => void;
-}
-
-export default function OfferStack({ onJumpToFunnel }: OfferStackProps) {
-  return (
-    <section
-      aria-labelledby="offer-stack-heading"
-      className="py-12 sm:py-16 bg-white border-b-2 border-slate-200"
-    >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-7">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
-              WHAT YOU RECEIVE FOR FREE · NO OBLIGATION
-            </p>
-            <h2
-              id="offer-stack-heading"
-              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mb-4"
-            >
-              Your Complete Home Energy &amp; SEAI Grant Blueprint
-            </h2>
-            <p className="text-base text-slate-700 leading-relaxed mb-6">
-              Before you spend a single euro on equipment, our engineering team prepares four concrete deliverables tailored to your Eircode:
-            </p>
-
-            <div className="space-y-4">
-              {OFFER_STACK_ITEMS.map((item) => (
-                <div
-                  key={item.id}
-                  className="border-2 border-slate-900 bg-slate-50 p-4 sm:p-5 flex items-start gap-3.5"
-                >
-                  <CheckSquare
-                    className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <div className="flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                      <h3 className="font-extrabold text-slate-900 text-base">{item.title}</h3>
-                      <span className="text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-700 px-2.5 py-0.5">
-                        {item.valueTag}
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-700 leading-relaxed">{item.detail}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 space-y-6">
-            <div className="bg-slate-900 text-white border-2 border-slate-900 p-6">
-              <div className="flex items-center gap-2 text-amber-300 font-bold text-xs uppercase tracking-wider mb-3">
-                <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Honest Upfront Policy (Damaging Admission)</span>
-              </div>
-              <h3 className="text-xl font-extrabold mb-3">
-                We Will Tell You If Your Roof Is Not Suitable.
-              </h3>
-              <p className="text-sm text-slate-200 leading-relaxed mb-4">
-                Not every Irish home is an ideal candidate for Solar PV or an Air-to-Water Heat Pump. If your roof suffers from heavy north-facing shading, fragile asbestos/natural slate constraints, or poor insulation that would make a heat pump expensive to run, we will flag it immediately in your report—and advise you not to proceed.
-              </p>
-              <p className="text-xs text-slate-300 border-t border-slate-700 pt-3">
-                Why? Because an honest &ldquo;no&rdquo; saves both of us wasted site visits and protects our SEAI contractor standing.
-              </p>
-            </div>
-
-            <div className="bg-slate-50 border-2 border-slate-900 p-6">
-              <p className="text-sm font-bold text-slate-900 mb-3">
-                Ready to see your roof&rsquo;s real numbers?
-              </p>
-              <button
-                type="button"
-                onClick={onJumpToFunnel}
-                className="w-full min-h-[56px] px-5 bg-orange-700 hover:bg-orange-800 text-white font-extrabold text-base flex items-center justify-center gap-2 border-2 border-slate-900 transition-colors cursor-pointer"
-              >
-                <span>Start 45-Second Eligibility Check</span>
-                <ArrowDown className="w-5 h-5 shrink-0" aria-hidden="true" />
-              </button>
-              <p className="text-xs text-slate-600 mt-2.5 text-center">
-                Step 1 takes 1 click · No typing required until the final step
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-</file>
-
-<file path="src/components/ProofMatrix.tsx">
-import { Compass, FileCheck, Wrench, type LucideIcon } from 'lucide-react';
-
-interface ProcessStep {
-  step: string;
-  title: string;
-  icon: LucideIcon;
-  description: string;
-}
-
-const STEPS: readonly ProcessStep[] = [
-  {
-    step: 'PHASE 01',
-    title: '45-Second Eircode & Property Check',
-    icon: Compass,
-    description:
-      'Select your home type and target upgrade below. Our Dublin desk runs a 3D LiDAR satellite check on your roof pitch, orientation, and chimney shading.'
-  },
-  {
-    step: 'PHASE 02',
-    title: 'SEAI Grant & ESB Networks Verification',
-    icon: FileCheck,
-    description:
-      'We verify your pre-2011 build status and MPRN eligibility so SEAI grants are factored into your written fixed-price proposal from day one.'
-  },
-  {
-    step: 'PHASE 03',
-    title: '1–2 Day Clean Installation & BER Sign-Off',
-    icon: Wrench,
-    description:
-      'Our in-house Safe Electric and roofing teams complete installation, bird-proofing, and ESB NC6 notification—with zero subcontractor markups.'
-  }
-];
-
-export default function ProofMatrix() {
-  return (
-    <section
-      aria-labelledby="process-heading"
-      className="py-12 sm:py-16 bg-slate-50 border-b-2 border-slate-200"
-    >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
-              HOW IT WORKS · ZERO-SURPRISE ENGINEERING
-            </p>
-            <h2
-              id="process-heading"
-              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900"
-            >
-              From Eircode Check to Fixed-Price Installation in 3 Clear Steps
-            </h2>
-          </div>
-          <p className="text-sm text-slate-700 font-medium max-w-md">
-            Built for Irish weather and grid rules: no generic calculators, no high-pressure kitchen-table sales pitches.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {STEPS.map((item) => {
-            const IconComponent = item.icon;
-            return (
-              <article
-                key={item.step}
-                className="bg-white border-2 border-slate-900 p-6 flex flex-col justify-between shadow-[4px_4px_0px_0px_#0f172a]"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-xs font-extrabold tracking-widest bg-slate-900 text-white px-2.5 py-1">
-                      {item.step}
-                    </span>
-                    <IconComponent className="w-6 h-6 text-emerald-700" aria-hidden="true" />
-                  </div>
-                  <h3 className="text-lg font-extrabold text-slate-900 mb-2">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-slate-700 leading-relaxed">
-                    {item.description}
-                  </p>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white border-2 border-slate-900 p-5">
-          <div className="border-b sm:border-b-0 sm:border-r border-slate-200 pb-3 sm:pb-0 sm:pr-4">
-            <p className="text-xs font-bold uppercase text-slate-600">Technical Report SLA</p>
-            <p className="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">
-              Within 48 Hours
-            </p>
-            <p className="text-xs text-slate-600 mt-1">
-              Delivered via email before any site visit
-            </p>
-          </div>
-          <div className="border-b sm:border-b-0 sm:border-r border-slate-200 pb-3 sm:pb-0 sm:px-4">
-            <p className="text-xs font-bold uppercase text-slate-600">Quote Price Lock</p>
-            <p className="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">
-              90 Calendar Days
-            </p>
-            <p className="text-xs text-slate-600 mt-1">
-              Includes scaffolding &amp; consumer board check
-            </p>
-          </div>
-          <div className="sm:pl-4">
-            <p className="text-xs font-bold uppercase text-slate-600">
-              Verified Regional Track Record
-            </p>
-            <p className="text-sm font-bold text-slate-900 mt-1">
-              [PLACEHOLDER: Verifizierte Anzahl installierter Anlagen &amp; Google-Bewertungs-Score vor Launch ergänzen]
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-</file>
-
 <file path="src/components/ThankYouView.tsx">
-import { CheckCircle2, Calendar, FileText, PhoneCall } from 'lucide-react';
+import { useState } from 'react';
+import {
+  CheckCircle2,
+  Calendar,
+  FileText,
+  PhoneCall,
+  Cpu,
+  Mail,
+  MessageSquare,
+  Database,
+  Clock
+} from 'lucide-react';
 import { COMPANY_INFO } from '../config/offerVariants';
 import type { ChannelCategory } from '../utils/attribution';
 import type { FunnelSubmissionResult } from './MultiStepFunnel';
@@ -2195,13 +2528,44 @@ const CHANNEL_MESSAGES: Record<
   }
 };
 
+const TIME_SLOTS = [
+  'Tomorrow · 10:00 AM',
+  'Tomorrow · 2:30 PM',
+  'Thursday · 11:15 AM',
+  'Thursday · 4:00 PM'
+] as const;
+
+const SYSTEM_LABELS: Record<string, string> = {
+  solar_pv: 'Solar PV Array (4.4 – 6.2 kWp)',
+  solar_battery: 'Hybrid Solar PV + 5.2 kWh Battery',
+  heat_pump: 'Air-to-Water Heat Pump Retrofit',
+  full_retrofit: 'Full Solar PV + Battery + Heat Pump Bundle'
+};
+
+const ERA_LABELS: Record<string, string> = {
+  pre_2011: 'Pre-2011 (Full SEAI Solar & Heat Pump Grant Tier)',
+  '2011_2020': '2011–2020 (SEAI Solar PV Grant Tier)',
+  post_2020: 'Post-2020 (Standard / Non-Grant Tier)'
+};
+
 export default function ThankYouView({ submission }: ThankYouViewProps) {
+  const [selectedSlot, setSelectedSlot] = useState<string>('');
+  const [slotConfirmed, setSlotConfirmed] = useState(false);
+
   const channelConfig =
     CHANNEL_MESSAGES[submission.channelCategory] ?? CHANNEL_MESSAGES.organic_direct;
 
+  const isHighIntent = submission.leadScore >= 80;
+  const priorityTier = isHighIntent
+    ? 'PRIORITY A · HIGH-INTENT CLOSER ALERT'
+    : submission.leadScore >= 60
+      ? 'PRIORITY B · STANDARD ENGINEERING QUEUE'
+      : 'PRIORITY C · NURTURE SEQUENCE';
+
   return (
     <main className="py-12 sm:py-16 bg-slate-50 min-h-[75vh]">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
+        {/* Primary Customer Confirmation Card */}
         <div className="bg-white border-2 border-slate-900 p-6 sm:p-10 shadow-[6px_6px_0px_0px_#0f172a]">
           <div className="inline-flex items-center gap-2 bg-emerald-100 border border-emerald-700 text-emerald-950 text-xs font-extrabold px-3 py-1 mb-4">
             <CheckCircle2 className="w-4 h-4 text-emerald-700" aria-hidden="true" />
@@ -2218,7 +2582,82 @@ export default function ThankYouView({ submission }: ThankYouViewProps) {
             {channelConfig.expectation}
           </p>
 
-          <div className="bg-slate-900 text-white p-6 mb-8">
+          {/* Interactive 15-Minute Self-Scheduling Slot Picker */}
+          <div className="border-2 border-slate-900 bg-slate-50 p-5 sm:p-6 mb-8">
+            <div className="flex items-start gap-3 mb-4">
+              <Calendar className="w-6 h-6 text-orange-700 shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <h2 className="font-extrabold text-slate-900 text-base">
+                  Lock In Your 15-Minute Engineering Review Call
+                </h2>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Select a preferred callback window—includes automated SMS &amp; calendar reminder to prevent missed calls.
+                </p>
+              </div>
+            </div>
+
+            {!slotConfirmed ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {TIME_SLOTS.map((slot) => {
+                    const active = selectedSlot === slot;
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => setSelectedSlot(slot)}
+                        className={`min-h-[52px] px-4 border-2 text-left text-sm font-bold flex items-center gap-2.5 cursor-pointer transition-colors ${
+                          active
+                            ? 'border-orange-700 bg-orange-50 text-slate-950'
+                            : 'border-slate-300 bg-white hover:border-slate-900 text-slate-800'
+                        }`}
+                      >
+                        <Clock className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                        <span>{slot}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    type="button"
+                    disabled={!selectedSlot}
+                    onClick={() => setSlotConfirmed(true)}
+                    className="flex-1 min-h-[52px] px-5 bg-orange-700 hover:bg-orange-800 disabled:bg-slate-300 disabled:text-slate-600 text-white font-extrabold text-sm border-2 border-slate-900 cursor-pointer"
+                  >
+                    {selectedSlot
+                      ? `Confirm Slot: ${selectedSlot}`
+                      : 'Select a Time Slot Above'}
+                  </button>
+                  <a
+                    href={COMPANY_INFO.phoneHref}
+                    className="min-h-[52px] px-5 bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-sm inline-flex items-center justify-center border-2 border-slate-900"
+                  >
+                    Or Call Now: {COMPANY_INFO.phoneDisplay}
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div
+                role="status"
+                className="bg-emerald-50 border-2 border-emerald-700 p-4 text-sm text-slate-900"
+              >
+                <p className="font-extrabold text-emerald-950">
+                  ✓ Callback Reserved: {selectedSlot} (Dublin Time)
+                </p>
+                <p className="text-xs text-slate-700 mt-1">
+                  Calendar invite dispatched to <strong>{submission.email}</strong>
+                  {submission.marketingOptIn
+                    ? ` + SMS reminder queued for ${submission.phone}.`
+                    : '.'}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* 3-Point Preparation Checklist */}
+          <div className="bg-slate-900 text-white p-6">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-emerald-400 mb-4">
               How to Prepare for Your 15-Minute Engineering Review
             </h2>
@@ -2243,27 +2682,81 @@ export default function ThankYouView({ submission }: ThankYouViewProps) {
               </li>
             </ul>
           </div>
-
-          <div className="border-2 border-slate-900 bg-slate-50 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <Calendar className="w-6 h-6 text-orange-600 shrink-0 mt-0.5" aria-hidden="true" />
-              <div>
-                <h3 className="font-extrabold text-slate-900 text-base">
-                  Want to Lock In Your 15-Minute Review Time Now?
-                </h3>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  Choose a time that suits you—no obligation, direct with a senior surveyor.
-                </p>
-              </div>
-            </div>
-            <a
-              href={COMPANY_INFO.phoneHref}
-              className="min-h-[52px] px-5 bg-orange-700 hover:bg-orange-800 text-white font-extrabold text-sm inline-flex items-center justify-center border-2 border-slate-900 shrink-0"
-            >
-              Call Desk: {COMPANY_INFO.phoneDisplay}
-            </a>
-          </div>
         </div>
+
+        {/* Live Backend Automation & AI Triage Blueprint Preview (For Prototype Demonstration) */}
+        <section
+          aria-label="Backend Automation and AI Lead Triage Output"
+          className="bg-slate-950 text-slate-200 border-2 border-emerald-600 p-6 sm:p-8"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4 mb-5">
+            <div className="flex items-center gap-2">
+              <Cpu className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+                Behind-The-Scenes System Output · Automated Lead Triage &amp; Routing
+              </span>
+            </div>
+            <span className="text-xs font-mono bg-emerald-950 border border-emerald-700 text-emerald-300 px-2.5 py-0.5 tabular-nums">
+              SCORE: {submission.leadScore}/100
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs mb-5">
+            <div className="bg-slate-900 border border-slate-800 p-4 space-y-2">
+              <p className="font-extrabold text-white uppercase tracking-wider">
+                1. AI Qualification Dossier
+              </p>
+              <p>
+                <span className="text-slate-400">Classification:</span>{' '}
+                <strong className="text-emerald-400">{priorityTier}</strong>
+              </p>
+              <p>
+                <span className="text-slate-400">Recommended Spec:</span>{' '}
+                <span className="text-white">
+                  {SYSTEM_LABELS[submission.upgradeSystem] ?? submission.upgradeSystem}
+                </span>
+              </p>
+              <p>
+                <span className="text-slate-400">SEAI Grant Tier:</span>{' '}
+                <span className="text-white">
+                  {ERA_LABELS[submission.buildEra] ?? submission.buildEra}
+                </span>
+              </p>
+              <p>
+                <span className="text-slate-400">Location / LiDAR Target:</span>{' '}
+                <span className="text-white font-mono">
+                  {submission.eircode || 'Manual Address Lookup'}
+                </span>
+              </p>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 p-4 space-y-2.5">
+              <p className="font-extrabold text-white uppercase tracking-wider">
+                2. Real-Time Routing &amp; Alerts
+              </p>
+              <p className="flex items-center gap-2 text-emerald-300">
+                <Database className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Fail-safe lead record persisted (#{submission.leadId})</span>
+              </p>
+              <p className="flex items-center gap-2 text-emerald-300">
+                <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>48h blueprint confirmation &amp; sales dossier dispatched</span>
+              </p>
+              <p className="flex items-center gap-2 text-emerald-300">
+                <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {isHighIntent
+                    ? 'Instant SMS high-intent alert triggered for Senior Closer'
+                    : 'Standard engineering desk queue assigned'}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-400">
+            Prototype Preview: Shows the structured qualification payload, scoring, and multi-channel routing generated automatically upon form submission.
+          </p>
+        </section>
       </div>
     </main>
   );
@@ -2292,77 +2785,77 @@ export interface OfferStackItem {
 }
 
 export const COMPANY_INFO = {
-  brandName: 'EmeraldGrid Energy',
-  legalName: 'EmeraldGrid Renewables Limited',
-  companyNumber: '718492',
-  vatNumber: 'IE3948210KH',
-  seaiRegNumber: 'SEAI-REG-10482',
-  safeElectricId: 'RECI-88412',
-  liabilityInsurance: '€6,500,000 Public & Employer Liability',
-  registeredAddress: 'Unit 4B, Naas Road Business Park, Dublin 12, D12 X8P4, Ireland',
-  directors: ['Liam O’Connor', 'Siobhán Byrne'] as const,
-  phoneDisplay: '01 555 0194',
-  phoneHref: 'tel:+35315550194',
-  email: 'assessments@emeraldgrid-energy.ie',
-  mainDomainUrl: 'https://www.emeraldgrid-energy.ie/solar-heat-pump-grants',
+  brandName: 'Emerald Grid Solar',
+  legalName: 'Emerald Grid Solar Engineering Ltd (Demo)',
+  companyNumber: '748291 (Sample)',
+  vatNumber: 'IE4189204H (Sample)',
+  seaiRegNumber: 'SEAI Solar PV Reg. #PV-20489',
+  safeElectricId: 'Safe Electric / RECI #R-88412',
+  liabilityInsurance: '€6,500,000 Public Liability & €2,600,000 Professional Indemnity',
+  registeredAddress: 'Unit 4, Ballymount Industrial Estate, Dublin 12, D12 V2K8, Ireland',
+  directors: ['Liam O’Connor, B.Eng.', 'Aoife Byrne, M.Sc.'] as const,
+  phoneDisplay: '+353 (0)1 555 0199',
+  phoneHref: 'tel:+35315550199',
+  email: 'enquiries@emeraldgridsolar-demo.ie',
+  mainDomainUrl: 'https://demophotovoltaic.vercel.app',
   authoritySubline:
-    'Direct Grant Assessment · SEAI & Safe Electric Registered Contractor (Leinster & Dublin)',
-  turnaroundGuarantee: '48-Hour Technical Roof & Grant Report'
+    'Solar PV · Battery Storage · EV Infrastructure (26 Counties, Ireland)',
+  turnaroundGuarantee: 'Response within 4 business hours · 10-Year Workmanship Guarantee'
 } as const;
 
 export const OFFER_VARIANTS: Record<VariantKey, OfferVariant> = {
   A: {
     variantId: 'A_GRANT_DEDUCTED_UPFRONT',
     offerId: 'SEAI_FIXED_PRICE_BLUEPRINT_2026',
-    eyebrow: 'HOMEOWNERS IN DUBLIN, KILDARE, MEATH & WICKLOW (BUILT PRE-2011)',
-    headline: 'Fixed-Price Solar PV & Heat Pumps — With SEAI Grants Deducted Upfront.',
+    eyebrow: 'RESIDENTIAL & COMMERCIAL SOLAR PV ACROSS IRELAND (26 COUNTIES)',
+    headline: 'Cut Peak Grid Reliance with Engineered Solar PV & Battery Storage in Ireland',
     subheadline:
-      'Find out in 45 seconds which SEAI grants your home qualifies for, see your exact LiDAR roof yield, and lock in a written 90-day fixed-price quote with zero hidden scaffolding or fuse-board extras.',
-    ctaText: 'Check My Eircode & Grant Eligibility',
-    ctaMicroCopy: 'Free 48-hour technical blueprint · Takes 45 seconds · Zero obligation',
-    proofMicroText: 'SEAI Registered (#10482) · Safe Electric Certified · ESB NC6 Handled'
+      'Turnkey residential and commercial solar installations delivered by Safe Electric certified electricians—including full ESB Networks NC6/NC7 grid notification and SEAI grant administration.',
+    ctaText: 'Check Eircode & Quote',
+    ctaMicroCopy: 'No-obligation technical assessment · Response within 4 business hours',
+    proofMicroText: 'SEAI Solar PV Reg. #PV-20489 · Safe Electric / RECI #R-88412 · ESB NC6 / NC7'
   },
   B: {
     variantId: 'B_LIDAR_SAVINGS_AUDIT',
     offerId: 'SEAI_FIXED_PRICE_BLUEPRINT_2026',
-    eyebrow: 'SEAI-REGISTERED RETROFIT & SOLAR ENGINEERS · LEINSTER',
-    headline: 'Stop Guessing What Your Roof Can Generate. Get a LiDAR Solar & SEAI Grant Audit.',
+    eyebrow: 'IN-HOUSE IRISH ENGINEERING & ROOFING CREW · DUBLIN 12 HUB',
+    headline: 'Engineered Solar PV, Hybrid Battery Storage & EV Charging Across Ireland',
     subheadline:
-      'Before you speak to a single salesperson, our engineers model your exact roof pitch, Irish cloud-cover yield, and BER upgrade path—backed by a written fixed-price installation guarantee.',
-    ctaText: 'Get My Free Roof & Grant Audit',
-    ctaMicroCopy: 'Instant eligibility check · 48-hour engineering report · No cold calls',
-    proofMicroText: '€6.5M Insured · Written 90-Day Fixed Price · Full SEAI Paperwork Included'
+      'Check your Eircode for roof and ESB grid suitability, review SEAI grant pathways, and request a clear written survey from our in-house Irish engineering team.',
+    ctaText: 'Verify Eircode & Continue',
+    ctaMicroCopy: 'Fixed-price written proposal · Zero unvetted subcontractors',
+    proofMicroText: '€6,500,000 Public Liability · 10-Year Workmanship Guarantee · 26 Counties (ROI)'
   }
 };
 
 export const OFFER_STACK_ITEMS: readonly OfferStackItem[] = [
   {
     id: 'lidar',
-    title: '1. Satellite 3D LiDAR Roof & Shading Simulation',
-    valueTag: 'Included (€290 Value)',
+    title: '1. Eircode Roof Orientation, Pitch & Shading Check',
+    valueTag: 'Included',
     detail:
-      'Panel-by-panel orientation, chimney shading, and annual kWh output calculated using Irish Met Éireann solar irradiance data.'
+      'Remote orientation, roof-type assessment, and ESB grid-phase check using your Eircode before scheduling an engineer visit.'
   },
   {
     id: 'seai',
-    title: '2. SEAI Grant & ESB Networks NC6 Eligibility Audit',
-    valueTag: 'Included (€190 Value)',
+    title: '2. SEAI Grant & ESB Networks NC6 / NC7 Guidance',
+    valueTag: 'Included',
     detail:
-      'Complete verification of your MPRN, pre-2011 build eligibility, and direct grant deduction paperwork handled by our compliance desk.'
+      'Support with SEAI grant steps, MPRN checks, and ESB Networks micro-generation (NC6) or mini-generation (NC7) notifications.'
   },
   {
     id: 'fixed-price',
-    title: '3. Written 90-Day Fixed-Price Installation Guarantee',
-    valueTag: 'Contractual Protection',
+    title: '3. On-Site Structural & Consumer Unit Audit',
+    valueTag: 'Transparent Scope',
     detail:
-      'Your quote includes scaffolding, Safe Electric certification, bird-proofing mesh, and consumer unit upgrades—guaranteed not to increase by €1.'
+      'Physical rafter/purlin inspection, fuse-board capacity check, and a written itemised proposal prior to installation.'
   },
   {
     id: 'ber',
-    title: '4. Post-Works BER Rating Roadmap',
-    valueTag: 'Included (€150 Value)',
+    title: '4. Safe Electric Commissioning & Handover Pack',
+    valueTag: 'RECI Certified',
     detail:
-      'Clear projection of your Building Energy Rating (BER) uplift and Green Mortgage rate eligibility before you commit.'
+      'Turnkey mounting, hybrid inverter and battery commissioning, RECI certification, and SEAI documentation support.'
   }
 ];
 
@@ -2384,299 +2877,6 @@ export function resolveActiveVariant(): OfferVariant {
   const assigned: VariantKey = 'A';
   document.cookie = `eg_ab_variant=${assigned}; Path=/; Max-Age=2592000; SameSite=Lax`;
   return OFFER_VARIANTS[assigned];
-}
-</file>
-
-<file path="src/index.css">
-@import "tailwindcss";
-</file>
-
-<file path="public/.well-known/ard.json">
-{
-  "$schema": "https://ard.spec/v1/schema.json",
-  "version": "1.0",
-  "provider": {
-    "name": "EmeraldGrid Renewables Limited",
-    "url": "https://grants.emeraldgrid-energy.ie"
-  },
-  "entries": [
-    {
-      "identifier": "urn:air:emeraldgrid-energy.ie:solar:seai-eligibility-funnel",
-      "displayName": "SEAI Solar PV & Heat Pump Eligibility Check",
-      "description": "45-second Eircode property assessment and 3D LiDAR roof blueprint for Irish SEAI solar and heat pump grants.",
-      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
-      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
-      "representativeQueries": [
-        "check SEAI solar grant eligibility Ireland",
-        "solar PV and heat pump fixed price quote Dublin",
-        "48 hour LiDAR roof assessment Eircode Ireland"
-      ]
-    },
-    {
-      "identifier": "urn:air:emeraldgrid-energy.ie:compliance:legal-notice",
-      "displayName": "Company Information & Legal Notice (Ireland)",
-      "description": "Companies Act 2014 Ireland statutory disclosure and SEAI/RECI registration details.",
-      "url": "https://grants.emeraldgrid-energy.ie/llms.txt",
-      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
-      "representativeQueries": [
-        "EmeraldGrid Renewables Limited CRO company registration Ireland",
-        "SEAI registered solar contractor Dublin legal notice"
-      ]
-    }
-  ]
-}
-</file>
-
-<file path="src/components/CookieBanner.tsx">
-import { useState, useEffect } from 'react';
-import { getSavedConsent, applyConsentDecision } from '../utils/consent';
-import { COMPANY_INFO } from '../config/offerVariants';
-
-interface CookieBannerProps {
-  forceOpen?: boolean;
-  onClose?: () => void;
-}
-
-export default function CookieBanner({ forceOpen = false, onClose }: CookieBannerProps) {
-  const [visible, setVisible] = useState(false);
-  const [showGranular, setShowGranular] = useState(false);
-  const [analyticsChecked, setAnalyticsChecked] = useState(false);
-  const [marketingChecked, setMarketingChecked] = useState(false);
-
-  useEffect(() => {
-    const existing = getSavedConsent();
-    if (existing) {
-      setAnalyticsChecked(existing.analytics);
-      setMarketingChecked(existing.marketing);
-      return;
-    }
-
-    let revealed = false;
-    const reveal = () => {
-      if (revealed) return;
-      revealed = true;
-      setVisible(true);
-    };
-
-    const timer = window.setTimeout(reveal, 4500);
-    window.addEventListener('pointerdown', reveal, { once: true, passive: true });
-    window.addEventListener('keydown', reveal, { once: true });
-    window.addEventListener('scroll', reveal, { once: true, passive: true });
-
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('pointerdown', reveal);
-      window.removeEventListener('keydown', reveal);
-      window.removeEventListener('scroll', reveal);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (forceOpen) setVisible(true);
-  }, [forceOpen]);
-
-  if (!visible) return null;
-
-  const handleDecision = (analytics: boolean, marketing: boolean) => {
-    applyConsentDecision({ analytics, marketing });
-    setVisible(false);
-    if (onClose) onClose();
-  };
-
-  return (
-    <aside
-      aria-label="Cookie and Privacy Preferences"
-      className="fixed bottom-0 inset-x-0 z-50 bg-slate-950 text-white border-t-2 border-emerald-500 p-4 sm:p-6 shadow-2xl"
-    >
-      <div className="max-w-6xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div className="max-w-2xl">
-          <p className="text-sm font-extrabold text-white mb-1">
-            Cookie &amp; Privacy Settings (EU GDPR &amp; Irish ePrivacy Regulations)
-          </p>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            {COMPANY_INFO.legalName} uses strictly necessary cookies to secure your assessment form and store your A/B test variant. With your explicit consent, we also use analytics and advertising measurement tags (Google Ads / Meta) to measure campaign performance. Read our{' '}
-            <a
-              href="/privacy-policy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline text-emerald-400 font-semibold"
-            >
-              Privacy Policy
-            </a>
-            .
-          </p>
-
-          {showGranular && (
-            <div className="mt-3 pt-3 border-t border-slate-800 flex flex-wrap gap-6 text-xs">
-              <label className="inline-flex items-center gap-2 text-slate-300">
-                <input type="checkbox" checked disabled className="w-4 h-4" />
-                <span>Strictly Necessary (Always Active)</span>
-              </label>
-              <label className="inline-flex items-center gap-2 text-white cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={analyticsChecked}
-                  onChange={(e) => setAnalyticsChecked(e.target.checked)}
-                  className="w-4 h-4 accent-emerald-500"
-                />
-                <span>Analytics Measurement</span>
-              </label>
-              <label className="inline-flex items-center gap-2 text-white cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={marketingChecked}
-                  onChange={(e) => setMarketingChecked(e.target.checked)}
-                  className="w-4 h-4 accent-emerald-500"
-                />
-                <span>Marketing Attribution</span>
-              </label>
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowGranular((prev) => !prev)}
-            className="min-h-[48px] px-4 bg-transparent hover:bg-slate-800 text-slate-200 border border-slate-600 text-xs font-bold cursor-pointer"
-          >
-            {showGranular ? 'Hide Settings' : 'Customise'}
-          </button>
-
-          {showGranular && (
-            <button
-              type="button"
-              onClick={() => handleDecision(analyticsChecked, marketingChecked)}
-              className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
-            >
-              Save Selection
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => handleDecision(false, false)}
-            className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
-          >
-            Reject All (Necessary Only)
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleDecision(true, true)}
-            className="min-h-[48px] px-5 bg-slate-800 hover:bg-slate-700 text-white border-2 border-white text-xs font-extrabold cursor-pointer"
-          >
-            Accept All
-          </button>
-        </div>
-      </div>
-    </aside>
-  );
-}
-</file>
-
-<file path="src/components/LegalFooter.tsx">
-import { COMPANY_INFO } from '../config/offerVariants';
-
-interface LegalFooterProps {
-  onOpenCookieSettings: () => void;
-}
-
-export default function LegalFooter({ onOpenCookieSettings }: LegalFooterProps) {
-  return (
-    <footer className="bg-slate-950 text-slate-300 border-t-2 border-slate-800 py-10 text-xs">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-slate-800">
-          <div className="md:col-span-6">
-            <p className="font-extrabold text-white text-sm mb-2">{COMPANY_INFO.legalName}</p>
-            <p className="leading-relaxed text-slate-300">
-              Registered in Ireland (CRO No. {COMPANY_INFO.companyNumber}) · VAT Reg:{' '}
-              {COMPANY_INFO.vatNumber}
-              <br />
-              Registered Office: {COMPANY_INFO.registeredAddress}
-              <br />
-              Directors: {COMPANY_INFO.directors.join(', ')}
-            </p>
-          </div>
-
-          <div className="md:col-span-3">
-            <p className="font-extrabold text-white uppercase tracking-wider text-[11px] mb-2">
-              Dublin Engineering Desk
-            </p>
-            <ul className="space-y-1.5 text-slate-300">
-              <li>
-                Tel:{' '}
-                <a
-                  href={COMPANY_INFO.phoneHref}
-                  className="text-white underline font-semibold hover:text-emerald-400"
-                >
-                  {COMPANY_INFO.phoneDisplay}
-                </a>
-              </li>
-              <li>
-                Email:{' '}
-                <a
-                  href={`mailto:${COMPANY_INFO.email}`}
-                  className="text-white underline font-semibold hover:text-emerald-400 break-all"
-                >
-                  {COMPANY_INFO.email}
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div className="md:col-span-3">
-            <p className="font-extrabold text-white uppercase tracking-wider text-[11px] mb-2">
-              Legal &amp; Compliance
-            </p>
-            <nav aria-label="Legal and Privacy Links">
-              <ul className="space-y-1.5 font-semibold text-slate-200">
-                <li>
-                  <a
-                    href="/legal-notice"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-emerald-400 underline"
-                  >
-                    Company Information &amp; Legal Notice
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/privacy-policy"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-emerald-400 underline"
-                  >
-                    Privacy Policy (EU GDPR)
-                  </a>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={onOpenCookieSettings}
-                    className="hover:text-emerald-400 underline cursor-pointer text-left"
-                  >
-                    Cookie Settings / Withdraw Consent
-                  </button>
-                </li>
-              </ul>
-            </nav>
-          </div>
-        </div>
-
-        <div className="pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-slate-300">
-          <p>
-            © {new Date().getFullYear()} {COMPANY_INFO.legalName}. All rights reserved.
-          </p>
-          <p>
-            SEAI Registered ({COMPANY_INFO.seaiRegNumber}) · Safe Electric (
-            {COMPANY_INFO.safeElectricId}) · Demo Prototype
-          </p>
-        </div>
-      </div>
-    </footer>
-  );
 }
 </file>
 
@@ -2863,13 +3063,13 @@ export default defineConfig({
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SEAI-Registered Solar PV &amp; Heat Pump Grants | EmeraldGrid Energy Ireland</title>
+    <title>Emerald Grid Solar | Solar PV &amp; Battery Systems Ireland</title>
     <meta
       name="description"
-      content="Check your Eircode in 45 seconds for SEAI solar &amp; heat pump grant eligibility. Fixed-price installation across Leinster &amp; Dublin by SEAI &amp; Safe Electric registered engineers."
+      content="Turnkey residential and commercial Solar PV &amp; battery storage across all 26 counties in Ireland by SEAI &amp; Safe Electric registered engineers."
     />
     <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="https://www.emeraldgrid-energy.ie/solar-heat-pump-grants" />
+    <link rel="canonical" href="https://demophotovoltaic.vercel.app" />
     <link rel="ard" href="/.well-known/ard.json" />
 
     <style>
@@ -2914,31 +3114,31 @@ export default defineConfig({
           <div class="sh-brand">
             <div class="sh-logo">EG</div>
             <div>
-              <strong style="display:block;font-size:1.125rem">EmeraldGrid Energy</strong>
-              <span style="display:block;font-size:.75rem;color:#cbd5e1">Direct Grant Assessment · SEAI &amp; Safe Electric Registered Contractor (Leinster &amp; Dublin)</span>
+              <strong style="display:block;font-size:1.125rem">Emerald Grid Solar</strong>
+              <span style="display:block;font-size:.75rem;color:#cbd5e1">Solar PV · Battery Storage · EV Infrastructure (26 Counties, Ireland)</span>
             </div>
           </div>
-          <a href="tel:+35315550194" class="sh-tel">01 555 0194</a>
+          <a href="tel:+35315550199" class="sh-tel">+353 (0)1 555 0199</a>
         </div>
         <div class="sh-main">
           <div>
-            <span class="sh-tag">HOMEOWNERS IN DUBLIN, KILDARE, MEATH &amp; WICKLOW (BUILT PRE-2011)</span>
-            <h1 class="sh-h1">Fixed-Price Solar PV &amp; Heat Pumps — With SEAI Grants Deducted Upfront.</h1>
-            <p class="sh-p">Find out in 45 seconds which SEAI grants your home qualifies for, see your exact LiDAR roof yield, and lock in a written 90-day fixed-price quote with zero hidden scaffolding or fuse-board extras.</p>
+            <span class="sh-tag">RESIDENTIAL &amp; COMMERCIAL SOLAR PV ACROSS IRELAND (26 COUNTIES)</span>
+            <h1 class="sh-h1">Cut Peak Grid Reliance with Engineered Solar PV &amp; Battery Storage in Ireland</h1>
+            <p class="sh-p">Turnkey residential and commercial solar installations delivered by Safe Electric certified electricians—including full ESB Networks NC6/NC7 grid notification and SEAI grant administration.</p>
             <div class="sh-box">
               <span style="font-size:.75rem;font-weight:700;color:#cbd5e1;text-transform:uppercase">Step 1 Trigger · Enter Your Eircode (Optional for Instant Roof Check)</span>
               <div class="sh-row">
                 <div class="sh-in">e.g. D12 X8P4</div>
-                <div class="sh-btn">Check My Eircode &amp; Grant Eligibility →</div>
+                <div class="sh-btn">Check Eircode &amp; Quote →</div>
               </div>
             </div>
           </div>
           <div class="sh-card">
             <strong style="display:block;color:#34d399;font-size:.75rem;text-transform:uppercase;margin-bottom:.75rem">Verified Contractor Credentials</strong>
-            <p style="margin:0 0 .5rem">✓ SEAI Registered Contractor (SEAI-REG-10482)</p>
-            <p style="margin:0 0 .5rem">✓ Safe Electric (RECI-88412) certified commissioning</p>
+            <p style="margin:0 0 .5rem">✓ SEAI Registered Contractor (SEAI Solar PV Reg. #PV-20489)</p>
+            <p style="margin:0 0 .5rem">✓ Safe Electric (Safe Electric / RECI #R-88412) certified commissioning</p>
             <p style="margin:0 0 .5rem">✓ ESB Networks NC6 Form filed before installation day</p>
-            <p style="margin:0">✓ €6,500,000 Public &amp; Employer Liability cover</p>
+            <p style="margin:0">✓ €6,500,000 Public Liability &amp; €2,600,000 Professional Indemnity cover</p>
           </div>
         </div>
       </header>

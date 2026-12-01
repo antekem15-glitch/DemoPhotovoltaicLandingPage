@@ -1,5 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
-import { resolveActiveVariant } from './config/offerVariants';
+import { resolveActivePreset, resolveActiveVariant } from './config/offerVariants';
 import { captureAttribution, type AttributionPayload } from './utils/attribution';
 import Hero from './components/Hero';
 import ProofMatrix from './components/ProofMatrix';
@@ -18,7 +18,8 @@ const PrivacyPolicyPage = lazy(() =>
 );
 
 export default function App() {
-  const [variant] = useState(() => resolveActiveVariant());
+  const [preset] = useState(() => resolveActivePreset());
+  const [variant] = useState(() => resolveActiveVariant(preset));
   const [attribution, setAttribution] = useState<AttributionPayload>({});
   const [prefilledEircode, setPrefilledEircode] = useState('');
   const [submission, setSubmission] = useState<FunnelSubmissionResult | null>(null);
@@ -30,18 +31,28 @@ export default function App() {
     setAttribution(captureAttribution());
   }, []);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.lang = preset.lang;
+    root.style.setProperty('--theme-primary', preset.theme.primary);
+    root.style.setProperty('--theme-secondary', preset.theme.secondary);
+    root.style.setProperty('--theme-accent', preset.theme.accent);
+    root.style.setProperty('--theme-accent-hover', preset.theme.accentHover);
+    root.style.setProperty('--theme-bg', preset.theme.bg);
+  }, [preset]);
+
   if (pathname === '/legal-notice') {
     return (
-      <Suspense fallback={<div className="p-8 text-sm">Loading Company Information...</div>}>
-        <LegalNoticePage />
+      <Suspense fallback={<div className="p-8 text-sm">Loading...</div>}>
+        <LegalNoticePage preset={preset} />
       </Suspense>
     );
   }
 
   if (pathname === '/privacy-policy') {
     return (
-      <Suspense fallback={<div className="p-8 text-sm">Loading Privacy Policy...</div>}>
-        <PrivacyPolicyPage />
+      <Suspense fallback={<div className="p-8 text-sm">Loading...</div>}>
+        <PrivacyPolicyPage preset={preset} />
       </Suspense>
     );
   }
@@ -53,14 +64,18 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div
+      style={{ backgroundColor: 'var(--theme-bg)' }}
+      className="min-h-screen flex flex-col text-slate-900"
+    >
       {!submission ? (
         <>
-          <Hero variant={variant} onStartFunnel={scrollToFunnel} />
+          <Hero preset={preset} variant={variant} onStartFunnel={scrollToFunnel} />
           <main className="flex-1">
-            <ProofMatrix />
-            <FunnelErrorBoundary>
+            <ProofMatrix preset={preset} />
+            <FunnelErrorBoundary preset={preset}>
               <MultiStepFunnel
+                preset={preset}
                 initialEircode={prefilledEircode}
                 variant={variant}
                 attribution={attribution}
@@ -70,16 +85,20 @@ export default function App() {
                 }}
               />
             </FunnelErrorBoundary>
-            <OfferStack onJumpToFunnel={() => scrollToFunnel()} />
+            <OfferStack preset={preset} onJumpToFunnel={() => scrollToFunnel()} />
           </main>
         </>
       ) : (
-        <ThankYouView submission={submission} />
+        <ThankYouView preset={preset} submission={submission} />
       )}
 
-      <LegalFooter onOpenCookieSettings={() => setCookieModalOpen(true)} />
+      <LegalFooter preset={preset} onOpenCookieSettings={() => setCookieModalOpen(true)} />
 
-      <CookieBanner forceOpen={cookieModalOpen} onClose={() => setCookieModalOpen(false)} />
+      <CookieBanner
+        preset={preset}
+        forceOpen={cookieModalOpen}
+        onClose={() => setCookieModalOpen(false)}
+      />
     </div>
   );
 }

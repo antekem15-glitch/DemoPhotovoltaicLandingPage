@@ -1,1 +1,9 @@
 @import "tailwindcss";
+
+:root {
+  --theme-primary: #0f172a;
+  --theme-secondary: #059669;
+  --theme-accent: #c2410c;
+  --theme-accent-hover: #9a3412;
+  --theme-bg: #f8fafc;
+}
