@@ -25,11 +25,21 @@ interface SanitizedLead {
   timeline: string;
 }
 
-const ALLOWED_ORIGINS = [
-  'https://demophotovoltaic.vercel.app',
-  'https://demophotovoltaic.vercel.app',
-  'http://localhost:5173'
-];
+function isAllowedOrigin(origin: string, host: string): boolean {
+  if (!origin) return true;
+  try {
+    const parsed = new URL(origin);
+    if (host && parsed.host === host) return true;
+    return (
+      parsed.hostname === 'grants.emeraldgrid-energy.ie' ||
+      parsed.hostname === 'www.emeraldgrid-energy.ie' ||
+      parsed.hostname.endsWith('.vercel.app') ||
+      parsed.hostname === 'localhost'
+    );
+  } catch {
+    return false;
+  }
+}
 
 function sanitizeString(value: unknown, maxLen = 200): string {
   if (typeof value !== 'string') return '';
@@ -93,7 +103,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   try {
     const origin = req.headers.origin ?? '';
-    if (origin && !ALLOWED_ORIGINS.includes(origin)) {
+    const host = req.headers['x-forwarded-host'] ?? req.headers.host ?? '';
+    if (!isAllowedOrigin(origin, host)) {
       res.status(403).json({ ok: false, error: 'Invalid request origin' });
       return;
     }

@@ -19,9 +19,16 @@ import type { AttributionPayload, ChannelCategory } from '../utils/attribution';
 
 export interface FunnelSubmissionResult {
   leadId: string;
+  leadScore: number;
   fullName: string;
+  phone: string;
+  email: string;
   eircode: string;
+  propertyType: string;
   upgradeSystem: string;
+  buildEra: string;
+  timeline: string;
+  marketingOptIn: boolean;
   channelCategory: ChannelCategory;
 }
 
@@ -231,6 +238,7 @@ export default function MultiStepFunnel({
       const result = (await response.json()) as {
         ok?: boolean;
         leadId?: string;
+        leadScore?: number;
         error?: string;
       };
 
@@ -248,9 +256,16 @@ export default function MultiStepFunnel({
 
       onComplete({
         leadId: result.leadId,
+        leadScore: result.leadScore ?? 75,
         fullName: formData.fullName.trim(),
+        phone: formData.phone.trim(),
+        email: formData.email.trim(),
         eircode: formData.eircode.trim().toUpperCase(),
+        propertyType: formData.propertyType,
         upgradeSystem: formData.upgradeSystem,
+        buildEra: formData.buildEra,
+        timeline: formData.timeline,
+        marketingOptIn: formData.marketingOptIn,
         channelCategory: attribution.channel_category ?? 'organic_direct'
       });
     } catch (err) {
